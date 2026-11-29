@@ -5,7 +5,8 @@ function renderCourseShell(){
  const route=$('#courseRoute'), module=$('#courseModule');
  const integrated=!!room?.courseStep||(!room&&fullCourse);
  const step=room?.courseStep||0,firstActivity=integrated&&step<=1;
- document.body.dataset.courseSkin=firstActivity?'intro':step===2?'pen':step===3?'structure':room?.phase===7?'practice':room?.phase>=3?'manuscript':'composition';
+ const showingLanting=firstActivity&&(room?(room.introStage??8)>=8:params.has('preview'));
+ document.body.dataset.courseSkin=firstActivity?(showingLanting?'lanting':'intro'):step===2?'pen':step===3?'structure':room?.phase===7?'practice':room?.phase>=3?'manuscript':'composition';
  const bar=$('#classroomBar');
  const isOpeningCover=firstActivity&&(room?.role==='teacher'?room.introStage===-1:!room&&isCourseCover&&introPreview===-1);
  if(!isOpeningCover&&bar.parentElement!==document.body)route.before(bar);
@@ -35,7 +36,7 @@ function renderCourseShell(){
   }
   if(identity!==shownCourse){
    shownCourse=identity;
-   module.innerHTML=`<iframe class="course-frame" title="${courseLabels[0]}" src="/course/lanting/index.html?v=classroom-recaps-final&amp;role=${room?.role||'preview'}&amp;round=${round}"></iframe>`;
+   module.innerHTML=`<iframe class="course-frame" title="${courseLabels[0]}" src="/course/lanting/index.html?v=classroom-ink-projection&amp;role=${room?.role||'preview'}&amp;round=${round}"></iframe>`;
    bindCourseFrame(module,iframe=>iframe.contentWindow.setLantingStage?.(room?.lantingRound||1));
   }else if(room){
    module.querySelector('iframe')?.contentWindow?.setLantingStage?.(round);
@@ -49,7 +50,7 @@ function renderCourseShell(){
  if(shownCourse===identity){if(step===3)module.querySelector('iframe')?.contentWindow?.setStructureOpen?.(room.activityOpen);return true}
  shownCourse=identity;
  const teacher=room.role==='teacher';
- const frame=`<iframe class="course-frame" title="${courseLabels[index]}" src="/course/${courseFiles[index]}/index.html?v=classroom-recaps-final&amp;role=${room.role}&amp;class=${room.code}"></iframe>`;
+ const frame=`<iframe class="course-frame" title="${courseLabels[index]}" src="/course/${courseFiles[index]}/index.html?v=classroom-ink-projection&amp;role=${room.role}&amp;class=${room.code}"></iframe>`;
  const advance=teacher&&step!==3?`<button type="button" id="advanceCourse" class="primary">进入${courseLabels[step]}</button>`:'';
  module.innerHTML=frame;
  if(teacher&&step!==3)module.insertAdjacentHTML('beforeend',`<div class="course-lead course-page-actions">${previousButton}${advance}</div>`);
@@ -87,6 +88,7 @@ function bindCourseFrame(module,onReady){
   if(!frame.isConnected)return;
   const doc=frame.contentDocument, body=doc?.body;
   if(!body)return;
+  doc.documentElement.classList.add('embedded-course');
   doc.documentElement.style.overflowY='hidden';
   body.style.display='flow-root';body.style.minHeight='0';
   const fit=()=>{if(frame.isConnected){const h=Math.ceil(body.getBoundingClientRect().height+parseFloat(frame.contentWindow.getComputedStyle(body).marginTop||0)+parseFloat(frame.contentWindow.getComputedStyle(body).marginBottom||0));if(h)frame.style.height=h+'px'}};

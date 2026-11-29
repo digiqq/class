@@ -11,33 +11,44 @@
  --ink-scene:var(--ink-bamboo);
 }
 html{min-height:100%}
-body:has(.topbar){--ink-scene:var(--ink-lanting)}
+body:has(.topbar),body[data-course-skin="lanting"]{--ink-scene:var(--ink-lanting)}
 .course-pen body,body[data-course-skin="pen"]{--ink-scene:var(--ink-fly)}
 body[data-course-skin="structure"],body:has(.description-bank){--ink-scene:var(--ink-bamboo)}
 body[data-course-skin="composition"],body[data-course-skin="manuscript"]{--ink-scene:var(--ink-flow)}
 body[data-course-skin="practice"]{--ink-scene:var(--ink-bamboo)}
+body[data-course-skin="intro"]{--ink-scene:var(--ink-fly)}
 body{
  min-height:100vh;
  background:var(--ink-paper) var(--ink-scene) center top / cover no-repeat fixed;
 }
-main>header:not(.intro-cover){
- background:#fbefdbd9;
- border-bottom:1px solid #d9c6ac;
- padding-inline:clamp(1rem,3vw,2.25rem);
-}
 main>header h1,main h2{font-family:var(--ink-serif)}
-#lesson,.app-shell,#courseModule>.intro-panel,.course-pen #main,#classBar+main,.course-structure main{
- background-color:#fff9efd4;
+/* One continuous paper background behind the classroom and its embedded activities. */
+.embedded-course body,
+main>header,
+#lesson,.app-shell,#courseModule>.intro-panel,.course-pen #main,#classBar+main,.course-structure main,
+.app-shell .topbar,.app-shell .steps,.app-shell .prompt-card,
+.course-pen .card,#lesson .panel,#lesson .artcard{
+ background:transparent;
 }
-.intro-cover{
- background:var(--ink-paper) var(--ink-bamboo) center / cover no-repeat;
+#lesson,.app-shell,#courseModule>.intro-panel,.course-pen #main,.course-structure main{
+ border:0;
+ box-shadow:none;
 }
-.intro-cover .cover-heading{
- pointer-events:none;
- position:absolute;inset:0;display:grid;place-items:center;
- width:auto;height:auto;margin:0;padding:0 7%;clip-path:none;
- color:#51341f;font-family:var(--ink-serif);font-size:clamp(2rem,6.3vw,6rem);
- letter-spacing:.09em;text-shadow:0 1px 2px #fff5e3;white-space:normal;text-align:center;
+#courseModule:has(>.intro-cover){
+ width:100%;max-width:none;margin:0;padding:0;
+}
+#courseModule>.intro-cover{
+ width:100%;height:100dvh;min-height:100vh;
+ aspect-ratio:auto;border:0;border-radius:0;background:var(--ink-paper);
+}
+.intro-cover .cover-scroll-art{
+ inset:0;width:100%;height:100%;
+ object-fit:cover;object-position:center;transform:none;
+}
+.intro-cover .intro-paper{
+ right:-1.25rem;bottom:-.8rem;
+ width:clamp(5rem,15vw,13rem);height:clamp(1.8rem,6vh,3.8rem);
+ border-radius:999px;transform:rotate(-11deg);
 }
 button:focus-visible{outline-offset:3px}
 :is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button:not(.thumb):not(.practice-card):not(.card),.script-chip{
@@ -57,7 +68,6 @@ button:focus-visible{outline-offset:3px}
 #worksGrid button.work-card{border-color:var(--ink-option-line);background:#fff8ec}
 #worksGrid button.work-card:is(:hover,[aria-pressed="true"]){border-color:var(--ink-option-selected);background:#f7e4ca}
 @media(max-width:600px){body{background-attachment:scroll;background-size:auto 100svh}}
-.intro-cover .cover-heading{clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
 
 @font-face{
  font-family:"Classroom Xing";
@@ -92,8 +102,9 @@ button:focus-visible{outline-offset:3px}
  box-sizing:border-box;
  width:100vw;height:100dvh;max-width:none;max-height:none;
  margin:0;padding:clamp(1rem,2.5vw,2rem);border:0;border-radius:0;
- background:#f8ebd7;color:#482a20;
+ background:var(--ink-paper) var(--ink-bamboo) center / cover no-repeat;color:#482a20;
 }
+#practiceTeacherZoom{background:var(--ink-paper) var(--ink-bamboo) center / cover no-repeat}
 #practicePresentation[open]{display:grid;place-items:center}
 #practiceProjection{width:min(100%,78rem)}
 #practiceProjection img{width:100%;max-height:55dvh;object-fit:contain}
@@ -217,3 +228,9 @@ button:focus-visible{outline-offset:3px}
  width:auto;height:auto;
 }
 #classExtension[data-scene="wishes"][data-title-only="true"] #extensionPrev{display:none}
+
+/* Keep the ink title inside the frame on older classroom projectors. */
+@media(max-aspect-ratio:4/3){
+ .intro-cover .cover-scroll-art{object-fit:fill}
+}
+.intro-cover .cover-invite #showJoinQr{width:clamp(72px,9vw,136px)}

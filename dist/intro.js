@@ -157,7 +157,7 @@ function renderCourseIntro(module,paperComplete=false){
  else if(stage===6)module.innerHTML=introTitlePage();
  else if(stage===7)renderScriptMatch(module,role);
  else module.innerHTML=`<section class="intro-panel${stage===3?' intro-panel-zoom':stage===4?' intro-screen-panel intro-gallery-panel':stage===5?' intro-screen-panel intro-pair-panel':''}">${introFrame(stage)}</section>`;
- if(!module.querySelector('.lesson-brand'))module.insertAdjacentHTML('afterbegin','<p class="lesson-brand">书法艺术的魅力</p>');
+ if(stage!==-1&&!module.querySelector('.lesson-brand'))module.insertAdjacentHTML('afterbegin','<p class="lesson-brand">书法艺术的魅力</p>');
  if(stage===-1&&bar.classList.contains('cover-invite'))module.querySelector('.intro-cover').append(bar);
  if(teacher&&stage>=3)module.insertAdjacentHTML('beforeend',`<div class="course-lead course-page-actions intro-actions">${previousButton}${stage>=6?`<button type="button" id="introNext" class="primary">${introButtons[stage]}</button>`:''}</div>`);
  if(teacher&&room)bindPreviousPage(module.querySelector('[data-room-back]'));
