@@ -16,7 +16,7 @@
 .teacher-practice .option-list,.teacher-practice .progress,.teacher-practice .student-actions,.teacher-practice #submitStatus,.teacher-open{max-width:650px;margin-inline:auto}
 .teacher-open{border-top:1px solid var(--line);padding-top:12px;justify-content:flex-end}
 
-.course-pen main{width:100%;padding:0 0 12px}.course-pen header,.course-pen .room-bar{display:none}.course-pen .pen-transition{margin:14px 0 0;color:var(--ink);font-size:1rem}
+.course-pen main{width:100%;padding:0 0 12px}.course-pen header,.course-pen .room-bar{display:none}
 
 .glyph-card[data-completed=true]{background:#f7d8d2;border-color:#a74338}.glyph-card[data-completed=true] small{color:#7c2920}
 

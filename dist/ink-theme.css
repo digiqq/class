@@ -1,6 +1,7 @@
 :root{
  --ink-serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
- --ink-paper:#f3e3c9;
+ --ink-paper:#e5d3b5;
+ --ink-shade:linear-gradient(#46302014,#46302014);
  --ink-option-line:#ba956c;
  --ink-option-selected:#98603d;
  --ink-option-fill:#fbefdc;
@@ -40,7 +41,7 @@ body::before{
  pointer-events:none;
  background:var(--ink-paper) var(--ink-scene) center / 100% 100% no-repeat;
  /* Increase ink contrast while retaining the warm paper highlights. */
- filter:contrast(1.46) brightness(.94) saturate(.88);
+ filter:contrast(1.46) brightness(.87) saturate(.88);
 }
 .embedded-course body::before{content:none}
 @media(max-width:650px){
@@ -101,7 +102,7 @@ button:focus-visible{outline-offset:3px}
 }
 #reflectionSummary{
  isolation:isolate;
- background:var(--ink-paper) url("/assets/ink/paper-orchid-ink.webp") center / 100% 100% no-repeat;
+ background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-orchid-ink.webp") center / 100% 100% no-repeat;
  color:#6b2e25;
 }
 #reflectionSummary .reflection-summary-lines{
@@ -118,15 +119,15 @@ button:focus-visible{outline-offset:3px}
  box-sizing:border-box;
  width:100vw;height:100dvh;max-width:none;max-height:none;
  margin:0;padding:clamp(1rem,2.5vw,2rem);border:0;border-radius:0;
- background:var(--ink-paper) url("/assets/ink/paper-west-ridge.webp") center / cover no-repeat;color:#482a20;
+ background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-west-ridge.webp") center / cover no-repeat;color:#482a20;
 }
-#practiceTeacherZoom{background:var(--ink-paper) url("/assets/ink/paper-west-ridge.webp") center / cover no-repeat}
+#practiceTeacherZoom{background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-west-ridge.webp") center / cover no-repeat}
 #practicePresentation[open]{display:grid;place-items:center}
 #practiceProjection{width:min(100%,78rem)}
 #practiceProjection img{width:100%;max-height:55dvh;object-fit:contain}
 #classExtension{
  overflow:hidden;
- background:var(--ink-paper) url("/assets/ink/paper-bamboo-rock.webp") center / cover no-repeat;
+ background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-bamboo-rock.webp") center / cover no-repeat;
 }
 .extension-heading{
  position:absolute;z-index:2;inset:clamp(.75rem,3vh,2rem) 1.25rem auto;
@@ -188,7 +189,7 @@ button:focus-visible{outline-offset:3px}
  border:1px solid #965443;color:#71382d;background:#fcf0db;outline-color:#965443;
 }
 #classExtension[data-scene="life"]{
- background:var(--ink-paper) url("/assets/ink/paper-brush-edge.webp") center / cover no-repeat;
+ background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-brush-edge.webp") center / cover no-repeat;
 }
 #classExtension[data-scene="life"] .extension-heading .lesson-brand{
  position:fixed;inset:clamp(.75rem,3vh,2rem) auto auto 1.25rem;
@@ -206,7 +207,7 @@ button:focus-visible{outline-offset:3px}
 .extension-life-photo:last-child{animation:extension-picture-in .24s ease-out}
 @keyframes extension-picture-in{from{opacity:.3;transform:scale(.92)}}
 #classExtension[data-scene="wishes"]{
- background:var(--ink-paper) url("/assets/ink/paper-orchid-wash.webp") center / cover no-repeat;
+ background:var(--ink-shade),var(--ink-paper) url("/assets/ink/paper-orchid-wash.webp") center / cover no-repeat;
 }
 #classExtension[data-scene="wishes"] .extension-images{
  inset:clamp(6rem,17vh,10rem) 3vw clamp(3.4rem,8vh,5rem);

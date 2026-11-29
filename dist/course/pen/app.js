@@ -76,7 +76,7 @@ function render(){
    $('#pause').onclick=e=>advance(paused?1:3,e.currentTarget);
    $('#reveal').onclick=e=>advance(2,e.currentTarget);refreshCount(room);
   }else{
-   panel(gallery(false,false,true)+'<ol class="pen-statements">'+statements.map(([word],i)=>`<li><strong>表述${i+1}：</strong>${word}</li>`).join('')+'</ol><p class="pen-transition">刚才我们看的是一笔怎么写。现在把目光放回整个字：这些笔画是怎么安排在一起的？</p><div class="actions"><button type="button" id="penRecapToggle" aria-controls="penRecap" aria-expanded="false">小结</button></div><section id="penRecap" class="lesson-discovery" hidden><h3>我们的发现</h3><p>一笔一画随着运笔的起伏，有了粗细、轻重、断连的变化，也就有了节奏。这就是<strong>用笔之美</strong>。</p></section>');
+   panel(gallery(false,false,true)+'<ol class="pen-statements">'+statements.map(([word],i)=>`<li><strong>表述${i+1}：</strong>${word}</li>`).join('')+'</ol><div class="actions"><button type="button" id="penRecapToggle" aria-controls="penRecap" aria-expanded="false">小结</button></div><section id="penRecap" class="lesson-discovery" hidden><h3>我们的发现</h3><p>一笔一画随着运笔的起伏，有了粗细、轻重、断连的变化，也就有了节奏。这就是<strong>用笔之美</strong>。</p></section>');
    const recap=$('#penRecap'), toggle=$('#penRecapToggle');
    toggle.onclick=()=>{
     recap.hidden=false;
