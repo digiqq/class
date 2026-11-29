@@ -111,7 +111,7 @@ window.previousClassroomPage=async ()=>{
   acceptNavigation(data,current);
  }finally{busy=false}
 };
-const previousButton='<button type="button" data-room-back>← 上一页</button>';
+const previousButton='<button type="button" data-room-back>上一页</button>';
 function bindPreviousPage(button){
  if(!button)return;
  button.onclick=async()=>{if(busy)return;button.disabled=true;try{await previousClassroomPage()}catch(e){status.textContent=e.message}finally{button.disabled=false}};
@@ -128,7 +128,7 @@ function applyPhase(){
  lesson.hidden=false;
  if(room.role==='teacher'){if(room.phase!==4||!teacherInitialState().observing)forceImageStart();renderTeacher();window.scrollTo(0,0);return}
  const phase=room.phase;
- if([2,7].includes(phase)&&!room.activityOpen){
+ if(phase===2&&!room.activityOpen){
   document.querySelector('nav').hidden=true;document.querySelector('footer').hidden=true;$('#intro').hidden=true;
   document.querySelector('h1').textContent=phases[phase];
   $('#stage').innerHTML='<div class="panel"><h2>请看大屏幕</h2><p>老师开放这个环节后，这里会自动显示活动。</p></div>';
@@ -225,7 +225,7 @@ async function drawExpression(button){
  }catch(e){if(button.isConnected)$('#drawStatus').textContent=e.message}
  finally{button.disabled=false}
 }
-const phaseButton=(next,label)=>`<div class="class-page-actions">${room.phase>0?previousButton:''}<button class="primary" data-advance="${next}">${label} →</button></div>`;
+const phaseButton=(next,label)=>`<div class="class-page-actions">${room.phase>0?previousButton:''}<button class="primary" data-advance="${next}">${label}</button></div>`;
 function bindTeacherArrangement(){
  const target=$('#teacherArrangement'),buttons=[...document.querySelectorAll('[data-teacher-word]')];
  function update(focusId){
@@ -241,15 +241,15 @@ function bindTeacherArrangement(){
 function bindActivityGate(){
  if(![2,4,6,7].includes(room.phase))return;
  const current=room, container=$('#compositionGate')||$('#reflectionGate');
- const controls=[...container.querySelectorAll('[data-gate]')];
+ const controls=[...(container?.querySelectorAll('[data-gate]')||[])];
  for(const button of controls){
   const toggle=button.hasAttribute('data-gate-toggle');
   const open=toggle?!current.activityOpen:button.dataset.gate==='open';
   if(toggle){
-   const label=button.id==='practiceGate'?'作答':'学生端作答';
+   const label=button.id==='initialQuestionGate'?'学生端问答':'学生端作答';
    button.textContent=(open?'开放':'暂停')+label;
   }
-  button.disabled=!toggle&&open===current.activityOpen;
+  button.disabled=(!toggle&&open===current.activityOpen)||(button.id==='initialQuestionGate'&&!teacherInitialState().saved);
   button.onclick=async()=>{
    if(busy)return;
    busy=true;
@@ -372,8 +372,8 @@ function teacherInitialView(){
  const d=teacherInitialState();
  return `<article class="artcard teacher-initial-art">${d.revealed?'<strong class="manuscript-caption">初看《祭侄文稿》 · 颜真卿</strong>':''}${specialArt()}${zoomControls()}</article>
  ${d.revealed?`<div class="expression-actions"><button id="startFirst" ${d.started?'disabled':''}>初感受</button><button id="nextObservation" ${!d.started||d.pending||recordedCount(d)===3?'disabled':''}>细观察</button><button id="collectObservation" ${!d.pending?'disabled':''}>细发现</button></div>`:''}
- ${d.started?`<section id="guidedCard" class="panel reflection-record"><h3>${'初感受'}</h3><p id="guidedText" class="preserve-lines">${esc(completeInitial(d))}</p>${d.showFields?`<div class="first-inline"><label for="teacherOther">我还看到了</label><input maxlength="500" id="teacherOther" value="${esc(d.other||'')}"><span>，</span><label for="teacherFeel">感受到了</label><input maxlength="500" id="teacherFeel" value="${esc(d.feel||'')}"></div><div class="initial-actions"><button id="generateFirst" class="primary">提交初感受</button><button id="drawFirst">抽看初感受</button><button data-advance="5" ${d.saved?'':'disabled'}>再感受</button></div><small>可打字或用键盘听写。</small>`:''}<span id="guidedStatus" role="status">${d.saved?' 已提交。':''}</span></section>`:''}
- <p id="drawFirstStatus" role="status"></p><div id="reflectionGate">${d.saved?'<button data-gate="open">开放学生端问答</button><button data-gate="pause">暂停学生端作答</button>':''}</div>`;
+ ${d.started?`<section id="guidedCard" class="panel reflection-record"><h3>${'初感受'}</h3><p id="guidedText" class="preserve-lines">${esc(completeInitial(d))}</p>${d.showFields?`<div class="first-inline"><label for="teacherOther">我还看到了</label><input maxlength="500" id="teacherOther" value="${esc(d.other||'')}"><span>，</span><label for="teacherFeel">感受到了</label><input maxlength="500" id="teacherFeel" value="${esc(d.feel||'')}"></div><div id="reflectionGate" class="initial-actions teacher-action-row"><button type="button" id="initialQuestionGate" data-gate data-gate-toggle>开放学生端问答</button><button id="generateFirst" class="primary">提交初感受</button><button id="drawFirst">抽看初感受</button><button data-advance="5" ${d.saved?'':'disabled'}>再感受</button></div><small>可打字或用键盘听写。</small>`:''}<span id="guidedStatus" role="status">${d.saved?' 已提交。':''}</span></section>`:''}
+ <p id="drawFirstStatus" role="status"></p>`;
 }
 function bindTeacherInitial(){
  bindImage(renderTeacher);

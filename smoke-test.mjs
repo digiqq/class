@@ -99,7 +99,7 @@ assert.equal(follower.phase,1);
 console.log('PASS: teacher advances from structure to composition; student sees the new chapter');
 
 const delivered = await (await fetch(origin+'/course/jiezi/app.js')).text();
-assert.ok(delivered.includes('下一步：章法之美'));
+assert.ok(delivered.includes('id="toComposition">章法之美'));
 assert.equal((await fetch(origin+'/server/index.js')).status,404);
 assert.equal((await fetch(origin+'/course/lanting/assets/yu-whole.jpg')).status,200);
 console.log('PASS: server delivers updated classroom assets without exposing backend source');
@@ -187,5 +187,10 @@ const nextPractice=(await request(classroom+'/practice-show',{previous:firstPrac
 assert.notEqual(nextPractice.id,firstPractice.id);
 assert.equal((await checkCallout(participants[firstPractice.work])).callout,null);
 assert.equal((await checkCallout(participants[nextPractice.work])).callout.practice,true);
-assert.equal((await request(classroom+'/previous-page',{revision:practiceOpen.navRevision},key)).phase,6);
+const pausedPractice=await request(classroom+'/activity-gate',{open:false,revision:practiceOpen.navRevision},key);
+const practiceAnswer={student:participants[0],work:0,lens:'',observation:'观察',feeling:'感受',expression:'继续完善'};
+await request(classroom+'/practice',practiceAnswer,undefined,409);
+const resumedPractice=await request(classroom+'/activity-gate',{open:true,revision:pausedPractice.navRevision},key);
+await request(classroom+'/practice',practiceAnswer);
+assert.equal((await request(classroom+'/previous-page',{revision:resumedPractice.navRevision},key)).phase,6);
 console.log('PASS: locked initial and review stages, authorized submission, reflection draws both while open and after pause');

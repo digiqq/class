@@ -71,7 +71,10 @@ function practiceAngles(d){
 }
 function renderPracticeStudent(){
  const s=practiceDraft(),w=practiceWorks[s.work],d=s.drafts[s.work];
- $('#stage').innerHTML=practiceHeader()+practiceCards(true,s.work,true)+(w?`<div id="practiceWorkspace" class="artcard spaced"><div class="practice-work-top"><h2>${w.name} · 细看作品</h2><button id="practiceBack">上一页</button></div><div id="practiceViewport" class="manuscript-viewport practice-viewport practice-selected-view" tabindex="0" aria-label="作品放大观察区"><img id="practiceImage" src="${w.src}" alt="${w.name}局部" draggable="false"></div><div class="image-zoom-controls"><button id="practiceOut" aria-label="缩小">−</button><span id="practiceScale">100%</span><button id="practiceIn" aria-label="放大">＋</button><button id="practiceFit">看全图</button><span class="minor">可双指缩放，放大后可拖动。</span></div></div><div class="panel spaced"><h3>我的观察与感受</h3><p>从用笔、结字、章法中选一个最有发现的角度。</p><div class="practice-notes">${practiceAngles(d)}</div><h3 class="spaced">我的表达</h3><p>把你的观察和感受说成一段话，你也可以自己写。</p><button id="practiceCompose">生成我的表达</button><label for="practiceExpression">我的评述</label><textarea id="practiceExpression" maxlength="3000" rows="6">${esc(d.expression||'')}</textarea><p class="muted">提交后，老师可以匿名投屏。请勿填写姓名或其他个人信息。</p><button id="practiceSubmit" class="primary">提交我的艺术实践</button><p id="practiceStatus" role="status"></p></div>`:'');
+ const open=room.activityOpen;
+ $('#stage').innerHTML=practiceHeader()+(open?'':'<p role="status">教师端尚未开放作答，或已暂停作答。已填写的内容会保留。</p>')+
+  `<div ${open?'':'inert'}>`+practiceCards(true,s.work,true)+(w?`<div id="practiceWorkspace" class="artcard spaced"><div class="practice-work-top"><h2>${w.name} · 细看作品</h2><button id="practiceBack">上一页</button></div><div id="practiceViewport" class="manuscript-viewport practice-viewport practice-selected-view" tabindex="0" aria-label="作品放大观察区"><img id="practiceImage" src="${w.src}" alt="${w.name}局部" draggable="false"></div><div class="image-zoom-controls"><button id="practiceOut" aria-label="缩小">−</button><span id="practiceScale">100%</span><button id="practiceIn" aria-label="放大">＋</button><button id="practiceFit">看全图</button><span class="minor">可双指缩放，放大后可拖动。</span></div></div><div class="panel spaced"><h3>我的观察与感受</h3><p>从用笔、结字、章法中选一个最有发现的角度。</p><div class="practice-notes">${practiceAngles(d)}</div><h3 class="spaced">我的表达</h3><p>把你的观察和感受说成一段话，你也可以自己写。</p><button id="practiceCompose">生成我的表达</button><label for="practiceExpression">我的评述</label><textarea id="practiceExpression" maxlength="3000" rows="6">${esc(d.expression||'')}</textarea><p class="muted">提交后，老师可以匿名投屏。请勿填写姓名或其他个人信息。</p><button id="practiceSubmit" class="primary">提交我的艺术实践</button><p id="practiceStatus" role="status"></p></div>`:'')+'</div>';
+ if(!open)return;
  document.querySelectorAll('[data-practice-work]').forEach(b=>b.onclick=()=>{s.work=Number(b.dataset.practiceWork);savePracticeDraft(s);renderPracticeStudent();$('#practiceWorkspace').scrollIntoView({block:'start'})});
  if(!w)return;
  $('#practiceBack').onclick=()=>{s.work=-1;savePracticeDraft(s);renderPracticeStudent();$('#stage').scrollIntoView({block:'start'})};
@@ -108,7 +111,7 @@ function renderPracticeStudent(){
  };
 }
 function renderPracticeTeacher(){
- $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced teacher-action-row" id="reflectionGate"><button id="practiceGate" data-gate data-gate-toggle class="primary">开放作答</button><button id="practiceDraw" class="primary">随机展示赏评</button><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><button type="button" aria-label="缩小作品"></button></dialog>`;
+ $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced teacher-action-row" id="reflectionGate"><button id="practiceGate" data-gate data-gate-toggle class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><button type="button" aria-label="缩小作品"></button></dialog>`;
  const current=room,message=$('#practiceTeacherStatus'),draw=$('#practiceDraw'),projection=$('#practiceProjection');
  const presentation=$('#practicePresentation');
  presentation.onclick=e=>{if(e.target===presentation||e.target===projection)presentation.close()};
@@ -157,7 +160,7 @@ function bindClassExtension(){
   <button type="button" id="extensionPrev">上一页</button>
  </dialog>`);
  const dialog=$('#classExtension'),images=$('#extensionImages'),prev=$('#extensionPrev');
- const internationalTitle=lifePhotos.length*2+1;
+ const internationalTitle=lifePhotos.length+1;
  const dressStep=internationalTitle+1;
  const wishesTitle=dressStep+1;
  const lastStep=wishesTitle+5;
@@ -171,10 +174,7 @@ function bindClassExtension(){
   dialog.dataset.titleOnly=String(step===0||step===internationalTitle||step===wishesTitle);
   $('#classExtensionTitle').textContent=life?'书法之美 · 融入生活':international?'书法之美 · 跨越国界':'书法之美 · 满载祝福';
   if(life){
-   const parked=Math.floor(step/2);
-   const photos=lifePhotos.slice(0,parked).map((photo,i)=>`<figure class="extension-quarter" data-quarter="${i}">${image(photo)}</figure>`);
-   if(step%2)photos.push(spotlight(lifePhotos[parked],'缩小'+lifePhotos[parked][1]));
-   images.innerHTML=photos.join('');
+   images.innerHTML=lifePhotos.slice(0,step).map(photo=>`<figure class="extension-life-photo">${image(photo)}</figure>`).join('');
   }else if(international){
    images.innerHTML=step===dressStep?spotlight(['dior.jpeg','迪奥礼服与张旭《肚痛帖》对照'],'进入书法之美 · 满载祝福'):'';
   }else{

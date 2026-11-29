@@ -25,7 +25,7 @@ function introPaperScene(){
 }
 const titlePaper=introAssets+'ppt-title-paper.jpg';
 const titleInk=introAssets+'ppt-title-ink.webp';
-const titleCleanPaper='/assets/ink/paper-orchid-ridge.webp';
+const titleCleanPaper=introAssets+'ppt-title-inkstone-paper.jpg';
 function introTitlePage(){
  return `<section class="intro-title-page">
  <h1 class="cover-heading">书法艺术的魅力</h1>
@@ -43,6 +43,7 @@ function introTitlePage(){
    </clipPath>
   </defs>
   <image width="2848" height="1600" href="${titleCleanPaper}"/>
+  <svg x="2147" y="1506" width="690" height="89" viewBox="1867 1509 690 89" preserveAspectRatio="none"><image width="2848" height="1600" href="${titlePaper}"/></svg>
   <text x="206" y="207" fill="#9e2f22" font-size="35" font-weight="700" letter-spacing="4">中国艺术撷英 · 五年级上册</text>
   <image width="2848" height="1600" href="${titleInk}" clip-path="url(#introTitleClip)"/>
   <image id="introTitleSubtitle" width="2848" height="1600" href="${titleInk}" clip-path="url(#introSubtitleClip)" opacity="0"/>

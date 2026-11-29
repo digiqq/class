@@ -24,6 +24,9 @@
   paintControls();
  };
  function paintImages(){
+  const inkView=view===0?'lanting-2':'lanting-4';
+  if(parent!==window)parent.setInkView?.(document,inkView);
+  else document.body.dataset.inkView=inkView;
   const images=$('#oralImages');
   images.dataset.view=variants[view];
   $$('#oralImages img').forEach((img,i)=>{
@@ -38,7 +41,7 @@
  }
  function paintControls(){
   next.disabled=busy||(round===1&&selected!=='dingwu');
-  next.textContent=round===1?'再看前三幅':['去繁就简，只看“永和九年”','去除干扰','进入用笔之美'][view];
+  next.textContent=round===1?'细分辨':['去繁就简','去除干扰','用笔之美'][view];
   next.hidden=role==='preview'&&view===2;
   back.hidden=role==='preview'&&round===1;
   back.disabled=busy;

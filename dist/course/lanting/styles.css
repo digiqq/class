@@ -74,3 +74,14 @@
 .lanting-oral #oralImages{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lanting-oral #oralImages[data-view="detail"] img{display:block;cursor:zoom-in;object-fit:contain}
 .lanting-oral #oralImages[data-view="ink"] img{background:white}
+
+/* Enlarge the four works while keeping the navigation below them. */
+.lanting-oral[data-round="1"] .app-shell{width:calc(100% - 1.5rem);max-width:none;margin:0 auto}
+.lanting-oral[data-round="1"] .topbar{padding:.3rem 1rem}
+.lanting-oral[data-round="1"] [data-panel="1"]{min-height:0;padding:.4rem .65rem}
+.lanting-oral[data-round="1"] .prompt-card{padding:.4rem .65rem;margin:0}
+.lanting-oral[data-round="1"] .prompt-card h2{margin:.15rem 0}
+.lanting-oral[data-round="1"] .works-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin:.35rem 0}
+.lanting-oral[data-round="1"] .work-card{padding:.2rem;min-width:0}
+.lanting-oral[data-round="1"] .work-card img{height:clamp(155px,calc(var(--projection-height,100dvh) - 13.5rem),750px)}
+.lanting-oral[data-round="1"] .live-actions{padding:.35rem .65rem}
