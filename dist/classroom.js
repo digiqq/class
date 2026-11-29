@@ -267,7 +267,7 @@ function renderTeacher(){
  if(phase===3)body=`<div id="teacherOpen" role="button" tabindex="0" aria-label="查看原作"><p>有这样一幅与众不同的作品，被誉为天下第二行书。它究竟美在哪里？我们一起来看一看。</p></div>`;
  if(phase===4)body=teacherInitialView();
  if(phase===5)body='<h2>了解背景</h2><div class="story-video"><video controls playsinline preload="metadata" aria-label="祭侄文稿创作背景视频" src="/assets/jizhi-story.mp4"></video></div>'+phaseButton(6,'再感受');
- if(phase===6)body=`<h2>再感受</h2><div id="reflectionGate" class="expression-actions"><button data-gate="open" class="primary">开放学生端作答</button><button data-gate="pause">暂停学生端作答</button></div><button type="button" id="drawReflectionPair">随机抽学号</button><button id="showReflectionSummary" class="primary" aria-haspopup="dialog" aria-controls="reflectionSummary">小结</button><button type="button" id="nextReflectionStudent" hidden>下一位同学</button><p id="reflectionDrawStatus" role="status"></p><div id="reflectionPair" aria-live="polite"></div><button type="button" id="revealReflectionPair" hidden>对比两次感受</button><dialog id="reflectionSummary" class="reflection-summary" aria-label="课堂小结"><div class="reflection-summary-lines"><p>一笔有生命</p><p>一字有姿态</p><p>一篇有情感</p></div></dialog>`+phaseButton(7,'进入艺术实践');
+ if(phase===6)body=`<h2>再感受</h2><div id="reflectionGate" class="expression-actions"><button data-gate="open" class="primary">开放学生端作答</button><button data-gate="pause">暂停学生端作答</button></div><button type="button" id="drawReflectionPair">随机抽学号</button><button id="showReflectionSummary" class="primary" aria-expanded="false" aria-controls="compositionDiscovery">小结</button><button type="button" id="nextReflectionStudent" hidden>下一位同学</button><p id="reflectionDrawStatus" role="status"></p><div id="reflectionPair" aria-live="polite"></div><button type="button" id="revealReflectionPair" hidden>对比两次感受</button><section id="compositionDiscovery" class="lesson-discovery" hidden><h3>我们的发现</h3><p>字和行的排列、疏密与间距，给整幅作品带来节奏。再看《祭侄文稿》，字形的大小和行列的变化，还能让我们感受到书写者的情感。这就是<strong>章法之美</strong>。</p></section><dialog id="reflectionSummary" class="reflection-summary" aria-label="课堂小结"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div class="reflection-summary-lines"><p>一笔有生命</p><p>一字有姿态</p><p>一篇有情感</p></div><p id="reflectionSummaryStatus" role="status"></p></dialog>`+phaseButton(7,'进入艺术实践');
  if(phase===7){renderPracticeTeacher();bindActivityGate();$('#stage').insertAdjacentHTML('beforeend',`<div class="class-page-actions">${previousButton}</div>`);bindPreviousPage($('[data-room-back]'));return}
  $('#stage').innerHTML=body;
  bindPreviousPage($('[data-room-back]'));
@@ -313,12 +313,29 @@ function renderTeacher(){
   const draw=$('#drawReflectionPair'),next=$('#nextReflectionStudent'),reveal=$('#revealReflectionPair');
   draw.onclick=()=>drawReflectionPair(false);
   next.onclick=()=>drawReflectionPair(true);
-  lesson.onclick=e=>{
-   if(!reveal.hidden&&!e.target.closest('button,a,input,textarea,select,label,.reflection-record'))reveal.click();
+  const summary=$('#reflectionSummary'),recap=$('#compositionDiscovery'),toggle=$('#showReflectionSummary');
+  toggle.onclick=()=>{
+   recap.hidden=false;
+   toggle.setAttribute('aria-expanded','true');
+   recap.scrollIntoView({block:'nearest'});
   };
-  const summary=$('#reflectionSummary');
-  $('#showReflectionSummary').onclick=()=>summary.showModal();
-  summary.onclick=e=>{if(e.target===summary)summary.close()};
+  lesson.onclick=e=>{
+   if(e.target.closest('button,a,input,textarea,select,label,dialog,.reflection-record,.lesson-discovery h3,.lesson-discovery p'))return;
+   if(!recap.hidden)summary.showModal();
+   else if(!reveal.hidden)reveal.click();
+  };
+  summary.onclick=async e=>{
+   if(e.target!==summary||busy)return;
+   busy=true;
+   const current=room,feedback=$('#reflectionSummaryStatus');
+   feedback.textContent='';
+   try {
+    const data=await roomRequest('/api/room/'+current.code,{phase:7},current.key);
+    summary.close();
+    acceptNavigation(data,current);
+   }catch(err){feedback.textContent=err.message}
+   finally{busy=false}
+  };
  }
  if(phase===7)bindImage();
 }

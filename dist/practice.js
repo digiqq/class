@@ -108,7 +108,7 @@ function renderPracticeStudent(){
  };
 }
 function renderPracticeTeacher(){
- $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><button type="button" aria-label="缩小作品"></button></dialog><div class="expression-actions spaced"><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button><button id="revisitOpening" aria-expanded="false" aria-controls="practiceClosing">回到开场</button></div><section id="practiceClosing" class="intro-panel spaced" hidden><figure><img class="intro-post" src="/course/intro/yatou.jpg" alt="《鸭头丸帖》局部"></figure><h2>现在再看这张千年前的留言条</h2><p>你能指着一个地方，说说它美在哪里吗？</p></section>`;
+ $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><button type="button" aria-label="缩小作品"></button></dialog><div class="expression-actions spaced"><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button><button id="revisitOpening" aria-expanded="false" aria-controls="practiceClosing">回到开场</button></div><section id="practiceClosing" class="intro-panel spaced" hidden><figure><img class="intro-post" src="/course/intro/yatou.jpg" alt="《鸭头丸帖》局部"></figure><h2>现在再看这张千年前的留言条</h2><p>你能指着一个地方，说说它美在哪里吗？</p></section>`;
  const current=room,message=$('#practiceTeacherStatus'),draw=$('#practiceDraw'),projection=$('#practiceProjection');
  const presentation=$('#practicePresentation');
  presentation.onclick=e=>{if(e.target===presentation||e.target===projection)presentation.close()};
@@ -154,7 +154,7 @@ function bindClassExtension(){
  ];
  const opener=$('#openClassExtension');
  opener.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle">
-  <header class="extension-heading"><p id="extensionKicker" hidden>书法艺术的魅力</p><h2 id="classExtensionTitle"></h2></header>
+  <header class="extension-heading"><p class="lesson-brand">书法艺术的魅力</p><h2 id="classExtensionTitle"></h2></header>
   <div id="extensionImages" class="extension-images"></div>
   <button type="button" id="extensionPrev">上一页</button>
  </dialog>`);
@@ -171,7 +171,6 @@ function bindClassExtension(){
   const life=step<internationalTitle, international=step<wishesTitle;
   dialog.dataset.scene=life?'life':international?'international':'wishes';
   dialog.dataset.titleOnly=String(step===0||step===internationalTitle||step===wishesTitle);
-  $('#extensionKicker').hidden=life;
   $('#classExtensionTitle').textContent=life?'书法之美 · 融入生活':international?'书法之美 · 跨越国界':'书法之美 · 满载祝福';
   if(life){
    const parked=Math.floor(step/2);
