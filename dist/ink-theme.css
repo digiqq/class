@@ -207,8 +207,8 @@ button:focus-visible{outline-offset:3px}
 }
 
 .lesson-discovery p,.first-summary p,.lesson-end p{text-indent:2em}
-.practice-teacher-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.3rem,1.2vw,.8rem)}
-.practice-teacher-actions button{width:100%;min-width:0;padding-inline:clamp(.2rem,1vw,.75rem)}
+.teacher-action-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.3rem,1.2vw,.8rem)}
+.teacher-action-row button{width:100%;min-width:0;white-space:nowrap;font-size:clamp(.72rem,2.9vw,1rem);padding-inline:clamp(.2rem,1vw,.75rem)}
 .extension-wish{background:#ead1ad55}
 #classExtension[data-scene="wishes"]:has(.extension-spotlight) .extension-wish{visibility:hidden}
 #classExtension[data-scene="wishes"] .extension-spotlight{

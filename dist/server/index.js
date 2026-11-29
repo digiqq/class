@@ -34,7 +34,7 @@ async function api(req,env,url){
   }
   return json({error:'开课繁忙，请重试。'},503);
  }
- const m=url.pathname.match(/^\/api\/room\/(\d{6})(?:\/(expression|draw|my-callout|shared-observation|first-impression|draw-first|review-impression|draw-review|compare-review|practice|practice-list|practice-show|course-step|structure|structure-stats|lanting-stage|lanting-expression|lanting-mine|lanting-draw|lanting-compare|previous-page|activity-gate|lanting-return|pen-observation|pen-draw|pen-match(?:-answer|-advance|-count|-stats|-draw)?|structure-draw|intro-stage|script-gate|script-submit|script-stats))?$/);if(!m)return json({error:'未找到此功能。'},404);
+ const m=url.pathname.match(/^\/api\/room\/(\d{6})(?:\/(expression|draw|my-callout|shared-observation|first-impression|draw-first|review-impression|draw-review|compare-review|practice|practice-list|practice-show|course-step|structure|structure-stats|lanting-stage|lanting-expression|lanting-mine|lanting-draw|lanting-compare|previous-page|activity-gate|lanting-return|pen-observation|pen-draw|pen-match(?:-answer|-advance|-count|-stats|-draw)?|structure-draw|intro-stage|script-gate|script-reveal|script-submit|script-stats))?$/);if(!m)return json({error:'未找到此功能。'},404);
  const room=await env.DB.prepare('SELECT phase,teacher_key,created_at,course_step,lanting_round,nav_revision,pen_stage,intro_stage,script_open,activity_open,shared_observation,teacher_first_impression FROM zhangfa_rooms WHERE code=?').bind(m[1]).first();
  if(!room||Date.now()-room.created_at>=expiry)return json({error:'课堂码无效或已过期，请向老师确认。'},404);
  const action=m[2], teacherKey=req.headers.get('Authorization')?.match(/^Bearer ([\da-f-]{72})$/)?.[1];
@@ -67,9 +67,9 @@ async function api(req,env,url){
   else return json({error:'已经在第一页。'},409);
   const result=await env.DB.prepare('UPDATE zhangfa_rooms SET phase=?,course_step=?,lanting_round=?,intro_stage=?,script_open=0,activity_open=?,nav_revision=nav_revision+1 WHERE code=? AND nav_revision=?')
    .bind(phase,step,round,intro,0,m[1],room.nav_revision).run();
-  return result.meta.changes?json({...state(phase,step,round,room.nav_revision+1),introStage:intro,scriptOpen:false,activityOpen:false}):json({error:'课堂环节已变更，请稍后重试。'},409);
+  return result.meta.changes?json({...state(phase,step,round,room.nav_revision+1),introStage:intro,scriptOpen:false,scriptRevealed:false,activityOpen:false}):json({error:'课堂环节已变更，请稍后重试。'},409);
  }
- if(['intro-stage','script-gate','script-submit','script-stats'].includes(action)&&req.method==='POST'){
+ if(['intro-stage','script-gate','script-reveal','script-submit','script-stats'].includes(action)&&req.method==='POST'){
   const db=env.DB,code=m[1];
   if(room.course_step!==1||room.intro_stage>=8)return json({error:'当前不在导入或辨书体环节。'},409);
   let body;try{body=await req.json()}catch{return json({error:'请求格式错误。'},400)}
@@ -83,17 +83,18 @@ async function api(req,env,url){
    return saved.meta.changes?json({ok:true}):json({error:'连线已经结束。'},409);
   }
   if(!teacherKey||await hash(teacherKey)!==room.teacher_key)return json({error:'请由开课教师操作。'},403);
-  if(action==='script-gate'){
-   if(room.intro_stage!==7||typeof body?.open!=='boolean'||body.revision!==room.nav_revision)return json({error:'课堂状态已变更，请稍后重试。'},409);
+  if(action==='script-gate'||action==='script-reveal'){
+   const reveal=action==='script-reveal';
+   if(room.intro_stage!==7||room.script_open===2||(!reveal&&typeof body?.open!=='boolean')||body?.revision!==room.nav_revision)return json({error:'课堂状态已变更，请稍后重试。'},409);
    const changed=await db.prepare('UPDATE zhangfa_rooms SET script_open=?,nav_revision=nav_revision+1 WHERE code=? AND course_step=1 AND intro_stage=7 AND nav_revision=?')
-     .bind(Number(body.open),code,room.nav_revision).run();
-   return changed.meta.changes?json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision+1),introStage:7,scriptOpen:body.open}):json({error:'课堂状态已变更，请稍后重试。'},409);
+     .bind(reveal?2:Number(body.open),code,room.nav_revision).run();
+   return changed.meta.changes?json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision+1),introStage:7,scriptOpen:!reveal&&body.open,scriptRevealed:reveal}):json({error:'课堂状态已变更，请稍后重试。'},409);
   }
   if(action==='intro-stage'){
    const stage=body?.stage;
    if((stage!==room.intro_stage+1&&!(room.intro_stage===2&&stage===4))||stage>8)return json({error:'课堂已经切换，请刷新。'},409);
    const changed=await db.prepare('UPDATE zhangfa_rooms SET intro_stage=?,script_open=0,activity_open=0,nav_revision=nav_revision+1 WHERE code=? AND course_step=1 AND nav_revision=?').bind(stage,code,room.nav_revision).run();
-   return changed.meta.changes?json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision+1),introStage:stage,scriptOpen:false}):json({error:'课堂已经切换，请刷新。'},409);
+   return changed.meta.changes?json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision+1),introStage:stage,scriptOpen:false,scriptRevealed:false}):json({error:'课堂已经切换，请刷新。'},409);
   }
   if(room.intro_stage!==7)return json({error:'请先进入辨书体。'},409);
   const rows=(await db.prepare('SELECT answers FROM zhangfa_script_answers WHERE room_code=?').bind(code).all()).results;
@@ -150,7 +151,7 @@ async function api(req,env,url){
   if(room.phase!==0||room.course_step<1||(room.course_step===1&&(room.lanting_round<4||room.intro_stage!==8))||step!==room.course_step+1||step>4)return json({error:'课堂环节已变更，请刷新后重试。'},409);
   const phase=step===4?1:0;
   const r=await env.DB.prepare('UPDATE zhangfa_rooms SET course_step=?,phase=?,activity_open=?,nav_revision=nav_revision+1 WHERE code=? AND course_step=? AND phase=0 AND nav_revision=?').bind(step,phase,0,m[1],room.course_step,room.nav_revision).run();
-  return r.meta.changes?json({...state(phase,step,room.lanting_round,room.nav_revision+1),activityOpen:phase===6}):json({error:'课堂环节已变更，请刷新后重试。'},409);
+  return r.meta.changes?json({...state(phase,step,room.lanting_round,room.nav_revision+1),activityOpen:false}):json({error:'课堂环节已变更，请刷新后重试。'},409);
  }
  if(action?.startsWith('pen-match')){
   if(room.course_step!==2)return json({error:'请先进入“用笔之美”。'},409);
@@ -416,14 +417,14 @@ async function api(req,env,url){
   return json({sample:row?{student:row.student_key,studentNumber:row.student_no}:null});
  }
  if(action)return json({error:'请求方法不支持。'},405);
- if(req.method==='GET')return json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision),introStage:room.intro_stage,scriptOpen:room.script_open===1,activityOpen:room.activity_open===1,sharedObservation:room.shared_observation});
+ if(req.method==='GET')return json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision),introStage:room.intro_stage,scriptOpen:room.script_open===1,scriptRevealed:room.script_open===2,activityOpen:room.activity_open===1,sharedObservation:room.shared_observation});
  if(req.method!=='POST')return json({error:'请求方法不支持。'},405);
  const key=req.headers.get('Authorization')?.match(/^Bearer ([\da-f-]{72})$/)?.[1];
  if(!key||await hash(key)!==room.teacher_key)return json({error:'只有开课教师可以切换环节。'},403);
  let phase;try{({phase}=await req.json())}catch{return json({error:'请求格式错误。'},400)}
  if((room.course_step>0&&room.course_step<4)||!Number.isInteger(phase)||phase>7||phase!==room.phase+1)return json({error:'课堂环节已变更，请刷新后重试。'},409);
- const r=await env.DB.prepare('UPDATE zhangfa_rooms SET phase=?,activity_open=?,nav_revision=nav_revision+1 WHERE code=? AND phase=? AND nav_revision=?').bind(phase,Number(phase===6),m[1],room.phase,room.nav_revision).run();
- return r.meta.changes?json({...state(phase,room.course_step,room.lanting_round,room.nav_revision+1),activityOpen:phase===6}):json({error:'课堂环节已变更，请刷新后重试。'},409);
+ const r=await env.DB.prepare('UPDATE zhangfa_rooms SET phase=?,activity_open=?,nav_revision=nav_revision+1 WHERE code=? AND phase=? AND nav_revision=?').bind(phase,0,m[1],room.phase,room.nav_revision).run();
+ return r.meta.changes?json({...state(phase,room.course_step,room.lanting_round,room.nav_revision+1),activityOpen:false}):json({error:'课堂环节已变更，请刷新后重试。'},409);
 }
 export default {async fetch(req,env){
  const url=new URL(req.url);

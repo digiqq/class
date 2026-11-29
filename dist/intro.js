@@ -120,7 +120,7 @@ function renderCourseIntro(module,paperComplete=false){
  const prefix=`intro:${room?.code||''}:${role}:`;
  // The animation and the enlarged original are one classroom step.
  const stage=currentStage===2&&role!=='student'&&(paperComplete||shownCourse===prefix+'3')?3:currentStage;
- const id=prefix+stage+(role==='student'&&stage===7?':'+(room.scriptOpen?'open':'wait'):'');
+ const id=prefix+stage+(role==='student'&&stage===7?':'+(room.scriptRevealed?'locked':room.scriptOpen?'open':'wait'):'');
  if(shownCourse===id){
   if(role==='teacher'&&stage===7)updateScriptGate();
   return;
@@ -132,7 +132,7 @@ function renderCourseIntro(module,paperComplete=false){
  scriptObserver?.disconnect();
  const teacher=role!=='student';
  const paperStep=teacher&&stage>=0&&stage<=2;
- if(!teacher&&(stage<7||!room.scriptOpen)){
+ if(!teacher&&(stage<7||(!room.scriptOpen&&!room.scriptRevealed))){
   module.innerHTML='<div class="course-lead intro-panel"><h2>已加入课堂，请看大屏幕</h2><p>老师开放作答后，这里会自动进入连线页面。请保留此页面，无需再次扫码。</p></div>';
   module.insertAdjacentHTML('afterbegin','<p class="lesson-brand">书法艺术的魅力</p>');
   window.scrollTo(0,0);
@@ -231,30 +231,26 @@ function renderCourseIntro(module,paperComplete=false){
   video.play().catch(finish);
  }
 }
+let drawScriptAnswer;
 function renderScriptMatch(module,role){
  const teacher=role==='teacher', key='script-match-v1:'+(room?.code||'preview')+':'+(room?.student||'local');
  let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{}
- const links=Array.isArray(saved?.links)?saved.links:Array(5).fill(null);
+ const locked=!teacher&&!!room?.scriptRevealed;
+ const links=teacher?scriptWorks.map((_,i)=>i):(locked&&Array.isArray(saved?.sent)?saved.sent.slice():Array.isArray(saved?.links)?saved.links:Array(5).fill(null));
  let sent=Array.isArray(saved?.sent)?saved.sent:null, active=-1,valuesPending=false;
  const cards=scriptWorks.map(([file,,title],i)=>teacher?
-  `<figure class="script-card">${introPhoto(file,title)}<figcaption>${title}</figcaption></figure>`:
+  `<figure class="script-card" data-card="${i}">${introPhoto(file,title)}<figcaption>${title}</figcaption></figure>`:
   `<button type="button" class="script-card" data-card="${i}" aria-pressed="false">${introPhoto(file,title)}<span>${title}</span></button>`).join('');
- const chips=shuffledScripts.map(i=>teacher?`<span class="script-chip">${scriptWorks[i][1]}</span>`:
+ const chips=shuffledScripts.map(i=>teacher?`<span class="script-chip" data-script="${i}">${scriptWorks[i][1]}</span>`:
   `<button type="button" class="script-chip" data-script="${i}">${scriptWorks[i][1]}</button>`).join('');
- module.innerHTML=`<section class="intro-panel script-panel"><h1>活动一｜辨书体</h1><p>你能认出下面五种代表性书体吗？</p>${teacher?'':'<p>点一幅作品，再点下面的书体名称。五幅都连好后提交。</p>'}
+ module.innerHTML=`<section class="intro-panel script-panel"><h1>活动一｜辨书体</h1><p>你能认出下面五种代表性书体吗？</p>${teacher?'':`<p>${locked?"连线已锁定，请看大屏幕。":"点一幅作品，再点下面的书体名称。五幅都连好后提交。"}</p>`}
  <div id="scriptBoard"><svg id="scriptLines" aria-hidden="true"></svg><div class="script-grid">${cards}</div><div class="script-grid script-names">${chips}</div></div>
- ${teacher?'<div class="expression-actions script-controls"><button type="button" id="toggleScriptGate" class="primary"></button><button type="button" id="seeScriptStats">查看统计结果</button><span id="scriptGateStatus" role="status"></span></div><div id="scriptStats" aria-live="polite"></div><details id="scriptRecap" class="classroom-recap" hidden><summary>辨书体小结</summary><p>形有变，美不同。</p></details>':
+ ${teacher?'<div class="expression-actions teacher-action-row script-controls"><button type="button" id="toggleScriptGate" class="primary"></button><button type="button" id="revealScriptAnswer">公布答案</button><button type="button" id="seeScriptStats">查看统计结果</button></div><div id="scriptStats" aria-live="polite"></div><details id="scriptRecap" class="classroom-recap" hidden><summary>辨书体小结</summary><p>形有变，美不同。</p></details>':
  '<div class="expression-actions script-controls"><span id="scriptProgress"></span><button type="button" id="clearScript">重新连线</button><button type="button" id="submitScript" class="primary">提交连线</button></div><p id="scriptFeedback" role="status"></p>'}</section>`;
- if(teacher){
-  const toggle=$('#toggleScriptGate'), stats=$('#seeScriptStats');
-  toggle.disabled=stats.disabled=!room;
-  toggle.onclick=toggleScriptGate;stats.onclick=showScriptStats;updateScriptGate();
-  return;
- }
- window.scrollTo(0,0);
  const board=$('#scriptBoard'), svg=$('#scriptLines'), workButtons=[...board.querySelectorAll('[data-card]')],nameButtons=[...board.querySelectorAll('[data-script]')];
  const save=()=>{try{localStorage.setItem(key,JSON.stringify({links,sent}))}catch{}};
  const draw=()=>{
+  if(teacher&&!room?.scriptRevealed)return;
   const r=board.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);
   svg.innerHTML=links.map((choice,i)=>{
    if(choice==null)return '';
@@ -263,15 +259,32 @@ function renderScriptMatch(module,role){
    return `<path class="script-line color-${i}" d="M ${ax} ${ay} C ${ax} ${ay+22}, ${bx} ${by-22}, ${bx} ${by}"/>`;
   }).join('');
  };
+ scriptObserver=new ResizeObserver(draw);scriptObserver.observe(board);
+ if(teacher){
+  drawScriptAnswer=draw;
+  $('#toggleScriptGate').onclick=toggleScriptGate;
+  $('#revealScriptAnswer').onclick=toggleScriptGate;
+  $('#seeScriptStats').onclick=showScriptStats;
+  $('#seeScriptStats').disabled=!room;
+  updateScriptGate();
+  return;
+ }
+ window.scrollTo(0,0);
  const update=()=>{
   const count=links.filter(v=>v!=null).length, unchanged=sent&&links.every((v,i)=>v===sent[i]);
   $('#scriptProgress').textContent=`已连线 ${count} / 5`;
-  $('#submitScript').disabled=count!==5||valuesPending||!!unchanged;
-  $('#clearScript').disabled=count===0||valuesPending;
+  $('#submitScript').disabled=locked||count!==5||valuesPending||!!unchanged;
+  $('#clearScript').disabled=locked||count===0||valuesPending;
   workButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===active));b.toggleAttribute('data-linked',links[i]!=null);b.setAttribute('aria-label',scriptWorks[i][2]+(links[i]!=null?'，已连'+scriptWorks[links[i]][1]:''))});
   nameButtons.forEach(b=>b.toggleAttribute('data-linked',links.includes(Number(b.dataset.script))));
   draw();
  };
+ if(locked){
+  [...workButtons,...nameButtons].forEach(button=>button.disabled=true);
+  if(sent)$('#scriptFeedback').textContent='已提交';
+  update();
+  return;
+ }
  workButtons.forEach((b,i)=>b.onclick=()=>{active=active===i?-1:i;update()});
  nameButtons.forEach(b=>b.onclick=()=>{
   if(active<0){$('#scriptFeedback').textContent='请先点一幅作品。';return}
@@ -285,28 +298,36 @@ function renderScriptMatch(module,role){
   valuesPending=true;update();
   try{
    if(current)await roomRequest('/api/room/'+current.code+'/script-submit',{student:current.student,answers:answers.map(i=>scriptWorks[i][0])});
-   sent=answers;save();out.textContent=current?'已提交，可在老师切换前修改并重交。':'已完成预览。';
+   sent=answers;save();
+   if(current&&room===current&&current.scriptRevealed&&current.introStage===7&&!board.isConnected){
+    shownCourse='';
+    renderCourseIntro(module);
+   }
+   out.textContent=current?'已提交，可在老师切换前修改并重交。':'已完成预览。';
   }catch(e){out.textContent=e.message}
   finally{valuesPending=false;if(board.isConnected)update()}
  };
  if(sent&&links.every((choice,i)=>choice===sent[i]))$('#scriptFeedback').textContent='已提交';
- scriptObserver=new ResizeObserver(draw);scriptObserver.observe(board);update();
+ update();
 }
 function updateScriptGate(){
  const open=!!room?.scriptOpen, control=$('#toggleScriptGate');
  if(!control)return;
  control.textContent=open?'暂停学生作答':'开放学生端';
- $('#scriptGateStatus').textContent=open?'已开放连线':'学生端等候中';
+ const revealed=!!room?.scriptRevealed;
+ control.disabled=$('#revealScriptAnswer').disabled=!room||revealed;
+ if(revealed)drawScriptAnswer();
 }
 async function toggleScriptGate(e){
  const current=room, button=e.currentTarget;
  if(current?.role!=='teacher'||busy)return;
  busy=true;button.disabled=true;
  try{
-  const data=await roomRequest('/api/room/'+current.code+'/script-gate',{open:!current.scriptOpen,revision:current.navRevision||0},current.key);
+  const action=button.id==='revealScriptAnswer'?'script-reveal':'script-gate';
+  const data=await roomRequest('/api/room/'+current.code+'/'+action,{open:!current.scriptOpen,revision:current.navRevision||0},current.key);
   acceptNavigation(data,current);
  }catch(err){if(room===current)status.textContent=err.message}
- finally{busy=false;button.disabled=false}
+ finally{busy=false;if(button.isConnected)updateScriptGate()}
 }
 async function showScriptStats(e){
  const current=room,button=e.currentTarget,target=$('#scriptStats');
