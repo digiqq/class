@@ -108,8 +108,12 @@ function renderPracticeStudent(){
  };
 }
 function renderPracticeTeacher(){
- $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button></div><p id="practiceTeacherStatus" role="status"></p><div id="practiceProjection"></div><dialog id="practiceTeacherZoom" aria-label="放大作品"><button type="button" aria-label="缩小作品"></button></dialog><div class="expression-actions spaced"><button id="revisitOpening" aria-expanded="false" aria-controls="practiceClosing">回到开场</button></div><section id="practiceClosing" class="intro-panel spaced" hidden><figure><img class="intro-post" src="/course/intro/yatou.jpg" alt="《鸭头丸帖》局部"></figure><h2>现在再看这张千年前的留言条</h2><p>你能指着一个地方，说说它美在哪里吗？</p></section>`;
+ $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><button type="button" aria-label="缩小作品"></button></dialog><div class="expression-actions spaced"><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button><button id="revisitOpening" aria-expanded="false" aria-controls="practiceClosing">回到开场</button></div><section id="practiceClosing" class="intro-panel spaced" hidden><figure><img class="intro-post" src="/course/intro/yatou.jpg" alt="《鸭头丸帖》局部"></figure><h2>现在再看这张千年前的留言条</h2><p>你能指着一个地方，说说它美在哪里吗？</p></section>`;
  const current=room,message=$('#practiceTeacherStatus'),draw=$('#practiceDraw'),projection=$('#practiceProjection');
+ const presentation=$('#practicePresentation');
+ presentation.onclick=e=>{if(e.target===presentation||e.target===projection)presentation.close()};
+ presentation.onclose=()=>draw.focus({preventScroll:true});
+ bindClassExtension();
  const cards=[...$('#stage').querySelectorAll('[data-practice-work]')];
  const closing=$('#practiceClosing'),revisit=$('#revisitOpening');
  revisit.onclick=()=>{closing.hidden=!closing.hidden;revisit.setAttribute('aria-expanded',String(!closing.hidden));if(!closing.hidden)closing.scrollIntoView({block:'nearest'})};
@@ -131,7 +135,42 @@ function renderPracticeTeacher(){
    if(!sample){message.textContent=previous?'暂无其他已提交的同学。':'还没有收到赏评，请同学们完成后提交。';return}
    previous=sample.id;const w=practiceWorks[sample.work];message.textContent='';
    projection.innerHTML=`<article class="artcard projected-expression"><h2>课堂学号：${Number(sample.studentNumber)} · ${w.name}</h2><figure class="practice-teacher-zoom"><img src="${w.src}" alt="${w.name}局部"></figure><p class="preserve-lines">${esc(sample.expression)}</p></article>`;
-   projection.scrollIntoView({block:'nearest'});
+   presentation.showModal();
   }catch(e){if(draw.isConnected)message.textContent=e.message}finally{draw.disabled=false}
  };
+}
+
+function bindClassExtension(){
+ const slides=[
+  {title:'书法走进生活',images:[
+   ['dance.jpeg','舞蹈中的书法意趣','舞蹈'],
+   ['clock.jpeg','融入书法的挂钟','挂钟'],
+   ['cup.jpeg','以书法装饰的纸杯','纸杯'],
+   ['cushion.jpeg','印有书法作品的抱枕','抱枕'],
+  ]},
+  {title:'美是相通的',images:[
+   ['dior.jpeg','迪奥礼服与唐代张旭《肚痛帖》对照','迪奥礼服 · 张旭《肚痛帖》'],
+  ]},
+  {title:'把祝福挂起来',images:[
+   ['festive-door.jpg','春节门楣上挂着写有吉祥文字的红色门饰','春节门楣'],
+   ['papercut.jpeg','福字和花纹融在一起的红色过门笺','过门笺'],
+  ]},
+ ];
+ const opener=$('#openClassExtension');
+ opener.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle"><section class="extension-screen"><h2 id="classExtensionTitle"></h2><div id="extensionImages" class="extension-images"></div><nav aria-label="课堂延伸翻页"><button type="button" id="extensionPrev">上一页</button><button type="button" id="extensionNext">下一页</button></nav></section></dialog>`);
+ const dialog=$('#classExtension'), images=$('#extensionImages'), prev=$('#extensionPrev'), next=$('#extensionNext');
+ let index=0;
+ function showSlide(){
+  const {title,images:photos}=slides[index];
+  $('#classExtensionTitle').textContent=title;
+  images.dataset.count=photos.length;
+  images.innerHTML=photos.map(([src,alt,label])=>`<figure><img src="/assets/extension/${src}" alt="${alt}"><figcaption>${label}</figcaption></figure>`).join('');
+  prev.disabled=index===0;
+  next.textContent=index===slides.length-1?'返回艺术实践':'下一页';
+ }
+ opener.onclick=()=>{index=0;showSlide();dialog.showModal()};
+ prev.onclick=()=>{if(index>0){index--;showSlide()}};
+ next.onclick=()=>{if(index===slides.length-1)dialog.close();else{index++;showSlide()}};
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.onclose=()=>opener.focus({preventScroll:true});
 }

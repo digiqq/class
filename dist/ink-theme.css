@@ -72,3 +72,56 @@ button:focus-visible{outline-offset:3px}
  body{background-attachment:scroll;background-size:auto 100svh}
  #reflectionSummary{background-position:center}
 }
+
+/* The scroll artwork frames the label, including when it wraps. */
+:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button:not(.thumb):not(.practice-card):not(.card),
+.script-chip{
+ border:0;
+ background:transparent var(--ink-scroll) center / 100% 100% no-repeat;
+ padding:.8em max(10%,.9rem);
+ min-height:3rem;
+}
+:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button[aria-pressed="true"]:not(.thumb):not(.practice-card):not(.card),
+.script-chip[data-linked]{
+ background:transparent var(--ink-scroll) center / 100% 100% no-repeat;
+ color:#782e23;
+ filter:saturate(1.45) contrast(1.08);
+}
+.intro-cover .cover-heading{clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
+#reflectionSummary{
+ background:linear-gradient(#fff5e6ae,#fff5e6ae),var(--ink-lanting) center / cover no-repeat;
+ color:#672f27;
+ font-family:"STXingkai","华文行楷","Xingkai SC","Kaiti SC","KaiTi",var(--ink-serif);
+}
+#reflectionSummary .reflection-summary-lines p{
+ font-size:clamp(2rem,min(11vw,17vh),10rem);
+ line-height:1.15;
+ width:auto;
+ white-space:nowrap;
+ text-align:center;
+ padding:0;
+}
+#reflectionSummary .reflection-summary-lines p+p{margin-block-start:.23em}
+
+#classExtension,#practicePresentation{
+ box-sizing:border-box;
+ width:100vw;height:100dvh;max-width:none;max-height:none;
+ margin:0;padding:clamp(1rem,2.5vw,2rem);border:0;border-radius:0;
+ background:#f8ebd7;color:#482a20;
+}
+#classExtension[open],#practicePresentation[open]{display:grid;place-items:center}
+.extension-screen{display:grid;gap:clamp(.5rem,2vh,1.25rem);width:min(100%,96rem);text-align:center}
+.extension-screen h2{margin:0;font-family:var(--ink-serif);font-size:clamp(1.7rem,4vw,4rem)}
+.extension-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.65rem,2vw,2rem)}
+.extension-images[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.extension-images[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.extension-images figure{display:grid;align-content:start;gap:.4rem;min-width:0;margin:0}
+.extension-images img{display:block;width:100%;height:clamp(10rem,62dvh,53rem);object-fit:contain}
+.extension-images figcaption{font-size:clamp(.9rem,1.5vw,1.2rem)}
+.extension-screen nav{display:flex;justify-content:center;gap:.75rem;margin:0}
+#practiceProjection{width:min(100%,78rem)}
+#practiceProjection img{width:100%;max-height:55dvh;object-fit:contain}
+@media(max-width:700px){
+ .extension-images[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .extension-images[data-count="4"] img{height:clamp(6rem,29dvh,20rem)}
+}
