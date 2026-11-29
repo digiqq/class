@@ -43,7 +43,7 @@ const databaseBinding = {
   },
 };
 
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.mp4':'video/mp4' };
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.mp4':'video/mp4', '.woff':'font/woff' };
 async function staticResponse(req, res, pathname) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
   const path = pathname === '/' || pathname === '/zhangfa' ? '/index.html' : pathname;

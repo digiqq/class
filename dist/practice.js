@@ -141,36 +141,80 @@ function renderPracticeTeacher(){
 }
 
 function bindClassExtension(){
- const slides=[
-  {title:'书法走进生活',images:[
-   ['dance.jpeg','舞蹈中的书法意趣','舞蹈'],
-   ['clock.jpeg','融入书法的挂钟','挂钟'],
-   ['cup.jpeg','以书法装饰的纸杯','纸杯'],
-   ['cushion.jpeg','印有书法作品的抱枕','抱枕'],
-  ]},
-  {title:'美是相通的',images:[
-   ['dior.jpeg','迪奥礼服与唐代张旭《肚痛帖》对照','迪奥礼服 · 张旭《肚痛帖》'],
-  ]},
-  {title:'把祝福挂起来',images:[
-   ['festive-door.jpg','春节门楣上挂着写有吉祥文字的红色门饰','春节门楣'],
-   ['papercut.jpeg','福字和花纹融在一起的红色过门笺','过门笺'],
-  ]},
+ const lifePhotos=[
+  ['cup.jpeg','书法水杯'],
+  ['cushion.jpeg','书法靠垫'],
+  ['clock.jpeg','书法时钟'],
+  ['dance.jpeg','用舞蹈表现书法'],
+ ];
+ const wishesPhotos=[
+  ['papercut-shadow.jpeg','墙上的过门笺剪影'],
+  ['papercut-gold.jpeg','金色过门笺'],
+  ['papercut-red.jpeg','门楣上的红色过门笺'],
  ];
  const opener=$('#openClassExtension');
- opener.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle"><section class="extension-screen"><h2 id="classExtensionTitle"></h2><div id="extensionImages" class="extension-images"></div><nav aria-label="课堂延伸翻页"><button type="button" id="extensionPrev">上一页</button><button type="button" id="extensionNext">下一页</button></nav></section></dialog>`);
- const dialog=$('#classExtension'), images=$('#extensionImages'), prev=$('#extensionPrev'), next=$('#extensionNext');
- let index=0;
- function showSlide(){
-  const {title,images:photos}=slides[index];
-  $('#classExtensionTitle').textContent=title;
-  images.dataset.count=photos.length;
-  images.innerHTML=photos.map(([src,alt,label])=>`<figure><img src="/assets/extension/${src}" alt="${alt}"><figcaption>${label}</figcaption></figure>`).join('');
-  prev.disabled=index===0;
-  next.textContent=index===slides.length-1?'返回艺术实践':'下一页';
+ opener.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle">
+  <header class="extension-heading"><p id="extensionKicker" hidden>书法艺术的魅力</p><h2 id="classExtensionTitle"></h2></header>
+  <div id="extensionImages" class="extension-images"></div>
+  <button type="button" id="extensionPrev">上一页</button>
+ </dialog>`);
+ const dialog=$('#classExtension'),images=$('#extensionImages'),prev=$('#extensionPrev');
+ const internationalTitle=lifePhotos.length*2+1;
+ const dressStep=internationalTitle+1;
+ const wishesTitle=dressStep+1;
+ const lastStep=wishesTitle+1;
+ let step=0, enlargedWish=null;
+
+ const image=([src,alt])=>`<img src="/assets/extension/${src}" alt="${alt}">`;
+ const spotlight=(photo,label)=>`<button type="button" class="extension-spotlight" data-spotlight aria-label="${label}">${image(photo)}</button>`;
+ function render(){
+  const life=step<internationalTitle, international=step<wishesTitle;
+  dialog.dataset.scene=life?'life':international?'international':'wishes';
+  dialog.dataset.titleOnly=String(step===0||step===internationalTitle||step===wishesTitle);
+  $('#extensionKicker').hidden=life;
+  $('#classExtensionTitle').textContent=life?'书法之美 · 融入生活':international?'书法之美 · 跨越国界':'书法之美 · 满载祝福';
+  if(life){
+   const parked=Math.floor(step/2);
+   const photos=lifePhotos.slice(0,parked).map((photo,i)=>`<figure class="extension-quarter" data-quarter="${i}">${image(photo)}</figure>`);
+   if(step%2)photos.push(spotlight(lifePhotos[parked],'缩小'+lifePhotos[parked][1]));
+   images.innerHTML=photos.join('');
+  }else if(international){
+   images.innerHTML=step===dressStep?spotlight(['dior.jpeg','迪奥礼服与张旭《肚痛帖》对照'],'进入书法之美 · 满载祝福'):'';
+  }else{
+   images.innerHTML=step===wishesTitle?'':enlargedWish!==null
+    ?spotlight(wishesPhotos[enlargedWish],'缩小'+wishesPhotos[enlargedWish][1])
+    :wishesPhotos.map((photo,i)=>`<button type="button" class="extension-wish" data-wish="${i}" aria-label="放大${photo[1]}">${image(photo)}</button>`).join('');
+  }
  }
- opener.onclick=()=>{index=0;showSlide();dialog.showModal()};
- prev.onclick=()=>{if(index>0){index--;showSlide()}};
- next.onclick=()=>{if(index===slides.length-1)dialog.close();else{index++;showSlide()}};
- dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ function advance(){
+  if(step<lastStep){step++;render()}
+ }
+ function closeWish(){
+  const index=enlargedWish;
+  enlargedWish=null;
+  render();
+  images.querySelector(`[data-wish="${index}"]`)?.focus({preventScroll:true});
+ }
+ opener.onclick=()=>{step=0;enlargedWish=null;render();dialog.showModal()};
+ prev.onclick=()=>{if(enlargedWish!==null)closeWish();else if(step===0)dialog.close();else{step--;render()}};
+ dialog.onclick=e=>{
+  if(e.target.closest('[data-spotlight]')){
+   if(enlargedWish!==null)closeWish();else advance();
+   return;
+  }
+  const wish=e.target.closest('[data-wish]');
+  if(wish){
+   enlargedWish=Number(wish.dataset.wish);
+   render();
+   images.querySelector('[data-spotlight]')?.focus({preventScroll:true});
+   return;
+  }
+  if(e.target.closest('button,figure')||images.querySelector('[data-spotlight]'))return;
+  advance();
+ };
+ dialog.onkeydown=e=>{
+  if(e.key==='ArrowRight'){e.preventDefault();advance()}
+  if(e.key==='ArrowLeft'){e.preventDefault();prev.click()}
+ };
  dialog.onclose=()=>opener.focus({preventScroll:true});
 }

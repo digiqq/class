@@ -8,7 +8,6 @@
  --ink-lanting:url("/assets/ink/lanting.webp");
  --ink-flow:url("/assets/ink/composition.webp");
  --ink-bamboo:url("/assets/ink/bamboo.webp");
- --ink-scroll:url("/assets/ink/option-scroll.webp?v=warm-scroll-v2");
  --ink-scene:var(--ink-bamboo);
 }
 html{min-height:100%}
@@ -47,9 +46,6 @@ button:focus-visible{outline-offset:3px}
  padding:.65em clamp(.85em,2vw,1.35em);min-height:42px;
  box-shadow:none;overflow-wrap:anywhere;
 }
-.option-list button:not(.thumb):not(.practice-card):not(.card){
- background:var(--ink-option-fill) var(--ink-scroll) center / 100% 100% no-repeat;
-}
 :is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button[aria-pressed="true"]:not(.thumb):not(.practice-card):not(.card),.script-chip[data-linked]{
  color:#4c2319;border-color:var(--ink-option-selected);
  background:#eed6b8;
@@ -60,48 +56,37 @@ button:focus-visible{outline-offset:3px}
 }
 #worksGrid button.work-card{border-color:var(--ink-option-line);background:#fff8ec}
 #worksGrid button.work-card:is(:hover,[aria-pressed="true"]){border-color:var(--ink-option-selected);background:#f7e4ca}
-#reflectionSummary{
- background:var(--ink-paper) var(--ink-flow) center / cover no-repeat;
- color:#30251e;font-family:var(--ink-serif);
-}
-#reflectionSummary[open]{padding:clamp(1rem,5vw,5rem)}
-#reflectionSummary .reflection-summary-lines{font-size:clamp(1.9rem,4.6vw,4.6rem)}
-#reflectionSummary .reflection-summary-lines p+p{margin-block-start:.7em}
-#closeReflectionSummary{bottom:clamp(1rem,3vw,2.5rem);right:clamp(1rem,3vw,2.5rem)}
-@media(max-width:600px){
- body{background-attachment:scroll;background-size:auto 100svh}
- #reflectionSummary{background-position:center}
-}
-
-/* The scroll artwork frames the label, including when it wraps. */
-:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button:not(.thumb):not(.practice-card):not(.card),
-.script-chip{
- border:0;
- background:transparent var(--ink-scroll) center / 100% 100% no-repeat;
- padding:.8em max(10%,.9rem);
- min-height:3rem;
-}
-:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button[aria-pressed="true"]:not(.thumb):not(.practice-card):not(.card),
-.script-chip[data-linked]{
- background:transparent var(--ink-scroll) center / 100% 100% no-repeat;
- color:#782e23;
- filter:saturate(1.45) contrast(1.08);
-}
+@media(max-width:600px){body{background-attachment:scroll;background-size:auto 100svh}}
 .intro-cover .cover-heading{clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
+
+@font-face{
+ font-family:"Classroom Xing";
+ src:url("/assets/fonts/zhimangxing-summary.woff") format("woff");
+ font-weight:400;
+ font-display:swap;
+}
 #reflectionSummary{
- background:linear-gradient(#fff5e6ae,#fff5e6ae),var(--ink-lanting) center / cover no-repeat;
- color:#672f27;
- font-family:"STXingkai","华文行楷","Xingkai SC","Kaiti SC","KaiTi",var(--ink-serif);
+ isolation:isolate;
+ background:var(--ink-paper) var(--ink-lanting) center / cover no-repeat;
+ color:#6b2e25;
+}
+#reflectionSummary::before{
+ content:"";
+ position:absolute;inset:0 0 0 auto;width:42%;
+ background:url("/course/lanting/assets/feng-whole.jpg") right center / auto 85% no-repeat;
+ mix-blend-mode:multiply;opacity:.18;
+ mask-image:linear-gradient(90deg,transparent,#000 48%);
+ pointer-events:none;z-index:-1;
+}
+#reflectionSummary .reflection-summary-lines{
+ font:400 clamp(1.7rem,min(11vw,17vh),10rem)/1.18 "Classroom Xing",var(--ink-serif);
 }
 #reflectionSummary .reflection-summary-lines p{
- font-size:clamp(2rem,min(11vw,17vh),10rem);
- line-height:1.15;
- width:auto;
- white-space:nowrap;
- text-align:center;
- padding:0;
+ margin:0;width:auto;padding:0;text-align:left;white-space:nowrap;
 }
-#reflectionSummary .reflection-summary-lines p+p{margin-block-start:.23em}
+#reflectionSummary .reflection-summary-lines p:nth-child(2){padding-inline-start:1em}
+#reflectionSummary .reflection-summary-lines p:nth-child(3){padding-inline-start:2em}
+#reflectionSummary .reflection-summary-lines p+p{margin-block-start:.2em}
 
 #classExtension,#practicePresentation{
  box-sizing:border-box;
@@ -109,19 +94,49 @@ button:focus-visible{outline-offset:3px}
  margin:0;padding:clamp(1rem,2.5vw,2rem);border:0;border-radius:0;
  background:#f8ebd7;color:#482a20;
 }
-#classExtension[open],#practicePresentation[open]{display:grid;place-items:center}
-.extension-screen{display:grid;gap:clamp(.5rem,2vh,1.25rem);width:min(100%,96rem);text-align:center}
-.extension-screen h2{margin:0;font-family:var(--ink-serif);font-size:clamp(1.7rem,4vw,4rem)}
-.extension-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.65rem,2vw,2rem)}
-.extension-images[data-count="1"]{grid-template-columns:minmax(0,1fr)}
-.extension-images[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-.extension-images figure{display:grid;align-content:start;gap:.4rem;min-width:0;margin:0}
-.extension-images img{display:block;width:100%;height:clamp(10rem,62dvh,53rem);object-fit:contain}
-.extension-images figcaption{font-size:clamp(.9rem,1.5vw,1.2rem)}
-.extension-screen nav{display:flex;justify-content:center;gap:.75rem;margin:0}
+#practicePresentation[open]{display:grid;place-items:center}
 #practiceProjection{width:min(100%,78rem)}
 #practiceProjection img{width:100%;max-height:55dvh;object-fit:contain}
-@media(max-width:700px){
- .extension-images[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
- .extension-images[data-count="4"] img{height:clamp(6rem,29dvh,20rem)}
+#classExtension{
+ overflow:hidden;
+ background:#f8ebd7 var(--ink-flow) center / cover no-repeat;
+}
+.extension-heading{
+ position:absolute;z-index:2;inset:clamp(.75rem,3vh,2rem) 1.25rem auto;
+ pointer-events:none;
+}
+.extension-heading p{margin:0 0 .25em;color:#853c31;font-size:clamp(.95rem,2vw,1.55rem)}
+.extension-heading h2{margin:0;font-family:var(--ink-serif);font-size:clamp(1.55rem,4.6vw,4.5rem)}
+#classExtension[data-scene="life"] .extension-heading{text-align:center}
+#classExtension[data-title-only="true"][data-scene="life"] .extension-heading{
+ inset:0;display:grid;place-content:center;
+}
+#extensionPrev{
+ position:absolute;z-index:5;inset:auto auto clamp(.5rem,2vh,1.1rem) clamp(.5rem,2vw,1.25rem);
+}
+.extension-images{
+ position:absolute;inset:clamp(5rem,20vh,10rem) 4vw clamp(3.4rem,8vh,5rem);
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ gap:2vw;
+}
+#classExtension[data-scene="life"] .extension-images{inset:clamp(3.5rem,12vh,7rem) 4vw clamp(3.4rem,8vh,5rem)}
+.extension-images figure{min-width:0;min-height:0;margin:0}
+.extension-images img{display:block;width:100%;height:100%;object-fit:contain}
+.extension-quarter{position:absolute;width:50%;height:50%}
+.extension-quarter[data-quarter="0"]{top:0;left:0}
+.extension-quarter[data-quarter="1"]{top:0;right:0}
+.extension-quarter[data-quarter="2"]{bottom:0;left:0}
+.extension-quarter[data-quarter="3"]{bottom:0;right:0}
+.extension-spotlight{
+ position:absolute;z-index:1;inset:0;width:100%;height:100%;
+ padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+
+#classExtension[data-scene="life"] .extension-images img{
+ width:auto;height:100%;aspect-ratio:3 / 4;
+ max-width:100%;margin-inline:auto;
+}
+.extension-wish{
+ display:block;min-width:0;min-height:0;width:100%;height:100%;
+ padding:0;border:0;background:transparent;box-shadow:none;
 }
