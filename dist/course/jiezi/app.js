@@ -6,6 +6,8 @@ const jieziKey='jiezi-draft:'+parent.classroom?.role+':'+parent.classroom?.code+
  function render(){if(!projection&&parent!==window&&structureOpen)step=1;try{localStorage.setItem(jieziKey,JSON.stringify({step,focus,guides,matched,answers,checked}))}catch{}const following=!projection&&parent!==window;
  const waiting=following&&!structureOpen&&step!==1;
  const describing=step===1;
+ if(parent!==window)parent.setInkView?.(document,`structure-${step}`);
+ else document.body.dataset.inkView=`structure-${step}`;
  $('header').hidden=waiting;
  $('nav').hidden=following;
  if(waiting){$('#shapeFooter').hidden=true;$('#stage').innerHTML='<p class="good">请看老师的大屏幕，等待开放作答。</p>';return}

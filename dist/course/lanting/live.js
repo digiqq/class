@@ -68,6 +68,8 @@
   if(round===stage||![1,2,4].includes(stage))return;
   round=stage;view=stage===4?2:0;status.textContent='';
   document.body.dataset.round=String(round);
+ if(parent!==window)parent.setInkView?.(document,`lanting-${round}`);
+ else document.body.dataset.inkView=`lanting-${round}`;
   $$('.panel').forEach(p=>p.classList.toggle('active',teacher&&Number(p.dataset.panel)===(round===1?1:2)));
   $('#liveWaiting').hidden=teacher;
   if(!teacher)$('#liveWaitingText').textContent='这一环节请看大屏幕，一起观察《兰亭序》的不同版本。老师进入用笔之美后，你的页面会自动切换。';

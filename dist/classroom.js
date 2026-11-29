@@ -119,7 +119,9 @@ function bindPreviousPage(button){
 function forceImageStart(){imageScale=1;viewCenter={x:.5,y:.5};fitPending=false;flashWord=null;spot=-1}
 function applyPhase(){
  stopDictation();
+ delete document.body.dataset.lessonPhase;
  if(renderCourseShell())return;
+ if(room)document.body.dataset.lessonPhase=room.phase;
  if(!room){lesson.hidden=false;page=0;started=false;wordChosen=false;render();return}
  $('#livePhase').hidden=false;
  $('#livePhase').textContent=phases[room.phase];

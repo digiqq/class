@@ -65,6 +65,8 @@ async function refreshCount(current){
  try{const {total}=await api('/api/room/'+current.code+'/count',{},current.key);if(out.isConnected)out.textContent='已提交：'+total+' 人'}catch(e){if(out.isConnected)out.textContent=e.message}
 }
 function render(){
+ if(parent!==window)parent.setInkView?.(document,`pen-${room.stage===3?1:room.stage}`);
+ else document.body.dataset.inkView=`pen-${room.stage===3?1:room.stage}`;
  if(room.role==='teacher'){
   if(room.stage===0){
    renderPractice(true);
