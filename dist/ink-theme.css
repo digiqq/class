@@ -194,13 +194,26 @@ button:focus-visible{outline-offset:3px}
 #classExtension[data-scene="wishes"] .extension-images{
  grid-auto-flow:row;
  grid-template-columns:repeat(2,minmax(0,1fr));
- grid-template-rows:minmax(0,1fr) minmax(0,1.42fr);
+ grid-template-rows:repeat(2,minmax(0,1fr));
  gap:.6rem 0;
- width:min(76vw,70rem);margin-inline:auto;
+ width:min(66vw,36rem);margin-inline:auto;
+ max-height:56dvh;
 }
-.extension-wish:nth-child(3){grid-column:1/-1}
+.extension-wish[data-wish="2"]{grid-column:1/-1}
 .extension-wish img{object-fit:contain}
 @media(max-width:620px){
  #classExtension[data-scene="life"]:not([data-title-only="true"]) .extension-heading h2{margin:1.35rem 0 0}
  #classExtension[data-scene="life"] .extension-images{top:max(5.6rem,15vh)}
 }
+
+.lesson-discovery p,.first-summary p,.lesson-end p{text-indent:2em}
+.practice-teacher-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.3rem,1.2vw,.8rem)}
+.practice-teacher-actions button{width:100%;min-width:0;padding-inline:clamp(.2rem,1vw,.75rem)}
+.extension-wish{background:#ead1ad55}
+#classExtension[data-scene="wishes"]:has(.extension-spotlight) .extension-wish{visibility:hidden}
+#classExtension[data-scene="wishes"] .extension-spotlight{
+ position:fixed;
+ inset:clamp(5.2rem,17dvh,9.5rem) 1.25rem clamp(3.4rem,8vh,5rem);
+ width:auto;height:auto;
+}
+#classExtension[data-scene="wishes"][data-title-only="true"] #extensionPrev{display:none}

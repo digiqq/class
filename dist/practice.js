@@ -108,15 +108,13 @@ function renderPracticeStudent(){
  };
 }
 function renderPracticeTeacher(){
- $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><button type="button" aria-label="缩小作品"></button></dialog><div class="expression-actions spaced"><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button><button id="revisitOpening" aria-expanded="false" aria-controls="practiceClosing">回到开场</button></div><section id="practiceClosing" class="intro-panel spaced" hidden><figure><img class="intro-post" src="/course/intro/yatou.jpg" alt="《鸭头丸帖》局部"></figure><h2>现在再看这张千年前的留言条</h2><p>你能指着一个地方，说说它美在哪里吗？</p></section>`;
+ $('#stage').innerHTML=practiceHeader()+practiceCards(true)+`<div class="expression-actions spaced practice-teacher-actions" id="reflectionGate"><button id="practiceGate" data-gate="${room.activityOpen?'pause':'open'}" class="primary">开放学生端作答</button><button id="practiceDraw" class="primary">随机展示赏评</button><button type="button" id="openClassExtension" class="primary" aria-haspopup="dialog">课堂延伸</button></div><p id="practiceTeacherStatus" role="status"></p><dialog id="practicePresentation" class="practice-presentation" aria-label="学生赏评"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><div id="practiceProjection"></div></dialog><dialog id="practiceTeacherZoom" aria-label="放大作品"><p class="lesson-brand lesson-brand-overlay">书法艺术的魅力</p><button type="button" aria-label="缩小作品"></button></dialog>`;
  const current=room,message=$('#practiceTeacherStatus'),draw=$('#practiceDraw'),projection=$('#practiceProjection');
  const presentation=$('#practicePresentation');
  presentation.onclick=e=>{if(e.target===presentation||e.target===projection)presentation.close()};
  presentation.onclose=()=>draw.focus({preventScroll:true});
  bindClassExtension();
  const cards=[...$('#stage').querySelectorAll('[data-practice-work]')];
- const closing=$('#practiceClosing'),revisit=$('#revisitOpening');
- revisit.onclick=()=>{closing.hidden=!closing.hidden;revisit.setAttribute('aria-expanded',String(!closing.hidden));if(!closing.hidden)closing.scrollIntoView({block:'nearest'})};
  let previous=0,opener=null;
  const zoom=$('#practiceTeacherZoom'),zoomButton=zoom.querySelector('button');
  cards.forEach(card=>card.onclick=()=>{
@@ -153,7 +151,7 @@ function bindClassExtension(){
   ['papercut-red.jpeg','门楣上的红色过门笺'],
  ];
  const opener=$('#openClassExtension');
- opener.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle">
+ opener.parentElement.insertAdjacentHTML('afterend',`<dialog id="classExtension" aria-labelledby="classExtensionTitle">
   <header class="extension-heading"><p class="lesson-brand">书法艺术的魅力</p><h2 id="classExtensionTitle"></h2></header>
   <div id="extensionImages" class="extension-images"></div>
   <button type="button" id="extensionPrev">上一页</button>
@@ -162,7 +160,7 @@ function bindClassExtension(){
  const internationalTitle=lifePhotos.length*2+1;
  const dressStep=internationalTitle+1;
  const wishesTitle=dressStep+1;
- const lastStep=wishesTitle+1;
+ const lastStep=wishesTitle+5;
  let step=0, enlargedWish=null;
 
  const image=([src,alt])=>`<img src="/assets/extension/${src}" alt="${alt}">`;
@@ -180,13 +178,16 @@ function bindClassExtension(){
   }else if(international){
    images.innerHTML=step===dressStep?spotlight(['dior.jpeg','迪奥礼服与张旭《肚痛帖》对照'],'进入书法之美 · 满载祝福'):'';
   }else{
-   images.innerHTML=step===wishesTitle?'':enlargedWish!==null
-    ?spotlight(wishesPhotos[enlargedWish],'缩小'+wishesPhotos[enlargedWish][1])
-    :wishesPhotos.map((photo,i)=>`<button type="button" class="extension-wish" data-wish="${i}" aria-label="放大${photo[1]}">${image(photo)}</button>`).join('');
+   const revealStep=step-wishesTitle;
+   const parked=revealStep===5?3:Math.floor(revealStep/2);
+   const photos=wishesPhotos.slice(0,parked).map((photo,i)=>`<button type="button" class="extension-wish" data-wish="${i}" aria-label="放大${photo[1]}">${image(photo)}</button>`);
+   if(enlargedWish!==null)photos.push(spotlight(wishesPhotos[enlargedWish],'缩小'+wishesPhotos[enlargedWish][1]));
+   else if(revealStep===1||revealStep===3)photos.push(spotlight(wishesPhotos[parked],'缩小'+wishesPhotos[parked][1]));
+   images.innerHTML=photos.join('');
   }
  }
  function advance(){
-  if(step<lastStep){step++;render()}
+  if(enlargedWish===null&&step<lastStep){step++;render()}
  }
  function closeWish(){
   const index=enlargedWish;
