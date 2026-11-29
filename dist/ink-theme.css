@@ -33,7 +33,22 @@ body[data-course-skin][data-lesson-phase="6"]{--ink-scene:url("/assets/ink/paper
 body[data-course-skin][data-lesson-phase="7"]{--ink-scene:url("/assets/ink/paper-west-ridge.webp")}
 body{
  min-height:100vh;
- background:var(--ink-paper) var(--ink-scene) center / cover no-repeat fixed;
+ background:var(--ink-paper);
+ isolation:isolate;
+}
+body::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:var(--ink-paper) var(--ink-scene) center / 100% 100% no-repeat;
+ /* Increase ink contrast while retaining the warm paper highlights. */
+ filter:contrast(1.46) brightness(.94) saturate(.88);
+}
+.embedded-course body::before{content:none}
+@media(max-width:650px){
+ body::before{background-size:cover}
 }
 main>header h1,main h2{font-family:var(--ink-serif)}
 /* One continuous paper background behind the classroom and its embedded activities. */
@@ -81,7 +96,6 @@ button:focus-visible{outline-offset:3px}
 }
 #worksGrid button.work-card{border-color:var(--ink-option-line);background:#fff8ec}
 #worksGrid button.work-card:is(:hover,[aria-pressed="true"]){border-color:var(--ink-option-selected);background:#f7e4ca}
-@media(max-width:600px){body{background-attachment:scroll}}
 
 @font-face{
  font-family:"Classroom Xing";
@@ -91,7 +105,7 @@ button:focus-visible{outline-offset:3px}
 }
 #reflectionSummary{
  isolation:isolate;
- background:var(--ink-paper) url("/assets/ink/paper-orchid-ink.webp") center / cover no-repeat;
+ background:var(--ink-paper) url("/assets/ink/paper-orchid-ink.webp") center / 100% 100% no-repeat;
  color:#6b2e25;
 }
 #reflectionSummary .reflection-summary-lines{
