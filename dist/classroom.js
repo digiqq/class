@@ -267,7 +267,7 @@ function renderTeacher(){
  if(phase===3)body=`<div id="teacherOpen" role="button" tabindex="0" aria-label="查看原作"><p>有这样一幅与众不同的作品，被誉为天下第二行书。它究竟美在哪里？我们一起来看一看。</p></div>`;
  if(phase===4)body=teacherInitialView();
  if(phase===5)body='<h2>了解背景</h2><div class="story-video"><video controls playsinline preload="metadata" aria-label="祭侄文稿创作背景视频" src="/assets/jizhi-story.mp4"></video></div>'+phaseButton(6,'再感受');
- if(phase===6)body=`<h2>再感受</h2><div id="reflectionGate" class="expression-actions"><button data-gate="open" class="primary">开放学生端作答</button><button data-gate="pause">暂停学生端作答</button></div><button id="drawReflectionPair" ${room.activityOpen?'disabled':''}>随机抽学号</button><p id="reflectionDrawStatus" role="status"></p><div id="reflectionPair"></div><button id="showReflectionSummary" class="primary" hidden aria-controls="reflectionSummary" aria-expanded="false">总结</button><section id="reflectionSummary" class="panel reflection-summary" hidden tabindex="-1"><p>一笔有生命</p><p>一字有姿态</p><p>一篇有情感</p></section>`+phaseButton(7,'进入艺术实践');
+ if(phase===6)body=`<h2>再感受</h2><div id="reflectionGate" class="expression-actions"><button data-gate="open" class="primary">开放学生端作答</button><button data-gate="pause">暂停学生端作答</button></div><button type="button" id="drawReflectionPair">随机抽学号</button><button id="showReflectionSummary" class="primary" aria-haspopup="dialog" aria-controls="reflectionSummary">小结</button><button type="button" id="nextReflectionStudent" hidden>下一位同学</button><p id="reflectionDrawStatus" role="status"></p><div id="reflectionPair" aria-live="polite"></div><button type="button" id="revealReflectionPair" hidden>对比两次感受</button><dialog id="reflectionSummary" class="reflection-summary" aria-label="课堂小结"><div class="reflection-summary-lines"><p>一笔有生命</p><p>一字有姿态</p><p>一篇有情感</p></div><button type="button" id="closeReflectionSummary">返回</button></dialog>`+phaseButton(7,'进入艺术实践');
  if(phase===7){renderPracticeTeacher();bindActivityGate();$('#stage').insertAdjacentHTML('beforeend',`<div class="class-page-actions">${previousButton}</div>`);bindPreviousPage($('[data-room-back]'));return}
  $('#stage').innerHTML=body;
  bindPreviousPage($('[data-room-back]'));
@@ -310,14 +310,15 @@ function renderTeacher(){
  }};
  if(phase===4)bindTeacherInitial();
  if(phase===6){
-  $("#drawReflectionPair").onclick=drawReflectionPair;
-  $('#showReflectionSummary').onclick=e=>{
-   const summary=$('#reflectionSummary');
-   e.currentTarget.setAttribute('aria-expanded','true');
-   summary.hidden=false;
-   summary.focus({preventScroll:true});
-   summary.scrollIntoView({block:'center'});
+  const draw=$('#drawReflectionPair'),next=$('#nextReflectionStudent'),reveal=$('#revealReflectionPair');
+  draw.onclick=()=>drawReflectionPair(false);
+  next.onclick=()=>drawReflectionPair(true);
+  lesson.onclick=e=>{
+   if(!reveal.hidden&&!e.target.closest('button,a,input,textarea,select,label,.reflection-record'))reveal.click();
   };
+  const summary=$('#reflectionSummary');
+  $('#showReflectionSummary').onclick=()=>summary.showModal();
+  $('#closeReflectionSummary').onclick=()=>summary.close();
  }
  if(phase===7)bindImage();
 }
@@ -404,20 +405,27 @@ function renderStudentReview(){
 function reflectionPair(first,review,shared){
  return `<div class="reflection-pair reflection-vs">${reflectionCard('初感受',first?sharedInitialText(first,shared):'尚未提交初感受。')}<strong>VS</strong>${reflectionCard('再感受',review)}</div>`;
 }
-async function drawReflectionPair(e){
- const button=e.currentTarget,current=room;
- if(current.activityOpen||button.disabled)return;
- button.disabled=true;
+async function drawReflectionPair(excludeCurrent){
+ const draw=$('#drawReflectionPair'),next=$('#nextReflectionStudent'),reveal=$('#revealReflectionPair'),current=room;
+ if(draw.disabled)return;
+ draw.disabled=next.disabled=true;
  const output=$('#reflectionPair'),message=$('#reflectionDrawStatus');
+ message.textContent='正在抽取学号…';
  try{
-  const {sample}=await roomRequest('/api/room/'+current.code+'/compare-review',{previous:Number(output.dataset.student||0)},current.key);
-  if(!output.isConnected||room!==current||current.activityOpen)return;
-  if(!sample){message.textContent=output.dataset.student?'暂时没有其他同学提交了两次感受。':'还没有同一位同学提交两次感受。';return}
-  message.textContent='';output.dataset.student=sample.studentNumber;button.textContent='再抽一位同学';
-  $('#showReflectionSummary').hidden=false;
-  output.innerHTML=`<h3>课堂学号：${Number(sample.studentNumber)}</h3>${reflectionPair(sample.first,sample.review,sample.sharedObservation)}`;
+  const previous=excludeCurrent?Number(output.dataset.student||0):0;
+  const {sample}=await roomRequest('/api/room/'+current.code+'/compare-review',{previous},current.key);
+  if(!output.isConnected||room!==current||current.phase!==6)return;
+  if(!sample){message.textContent=previous?'暂时没有其他同学提交再感受。':'还没有同学提交再感受。';return}
+  message.textContent='';output.dataset.student=sample.studentNumber;
+  const title=`<h3>课堂学号：${Number(sample.studentNumber)}</h3>`;
+  output.innerHTML=title+reflectionCard('再感受',sample.review);
+  reveal.hidden=false;next.hidden=false;
+  reveal.onclick=()=>{
+   output.innerHTML=title+reflectionPair(sample.first,sample.review,sample.sharedObservation);
+   reveal.hidden=true;
+  };
  }catch(e){if(message.isConnected)message.textContent=e.message}
- finally{button.disabled=false}
+ finally{draw.disabled=next.disabled=false}
 }
 let teacherArtOpened=false;
 async function bootClassroom(){

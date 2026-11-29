@@ -18,6 +18,11 @@ async function request(path, body, key, expectedStatus = 200) {
 }
 
 assert.equal((await fetch(origin + '/?join=1')).status, 200);
+for (const asset of ['bamboo', 'lanting', 'brushwork', 'composition', 'option-scroll']) {
+  const image = await fetch(origin + '/assets/ink/' + asset + '.webp', { method: 'HEAD' });
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/webp');
+}
 const video = await fetch(origin + '/assets/jizhi-story.mp4', { headers: { Range: 'bytes=0-63' } });
 assert.equal(video.status, 206);
 assert.equal((await video.arrayBuffer()).byteLength, 64);
@@ -151,13 +156,15 @@ const reviewPhase=await request(classroom,{phase:6},key);
 const review={student:answer.student,review:'了解背景后，我更能理解这些涂改所表达的感情。',reason:''};
 assert.equal(reviewPhase.activityOpen,true);
 const reviewLive=reviewPhase;
+assert.equal((await request(classroom+'/compare-review',{},key)).sample,null);
+await request(classroom+'/compare-review',{},undefined,403);
 await request(classroom+'/review-impression',review);
-await request(classroom+'/compare-review',{},key,409);
+assert.equal((await request(classroom+'/compare-review',{},key)).sample.review,review.review);
 await request(classroom+'/review-impression',{...review,student:crypto.randomUUID()});
 await request(classroom+'/activity-gate',{open:false,revision:reviewLive.navRevision},key);
 await request(classroom+'/review-impression',review,undefined,409);
-assert.deepEqual((await request(classroom+'/compare-review',{},key)).sample,{studentNumber:1,first:initial.impression,sharedObservation,review:review.review});
-assert.equal((await request(classroom+'/compare-review',{previous:1},key)).sample,null);
+assert.deepEqual((await request(classroom+'/compare-review',{previous:2},key)).sample,{studentNumber:1,first:initial.impression,sharedObservation,review:review.review});
+assert.deepEqual((await request(classroom+'/compare-review',{previous:1},key)).sample,{studentNumber:2,first:null,sharedObservation,review:review.review});
 const practice=await request(classroom,{phase:7},key);
 const practiceOpen=await request(classroom+'/activity-gate',{open:true,revision:practice.navRevision},key);
 const participants=[crypto.randomUUID(),crypto.randomUUID()];
@@ -171,4 +178,4 @@ assert.notEqual(nextPractice.id,firstPractice.id);
 assert.equal((await checkCallout(participants[firstPractice.work])).callout,null);
 assert.equal((await checkCallout(participants[nextPractice.work])).callout.practice,true);
 assert.equal((await request(classroom+'/previous-page',{revision:practiceOpen.navRevision},key)).phase,6);
-console.log('PASS: locked initial and review stages, authorized submission, paired draw after pause');
+console.log('PASS: locked initial and review stages, authorized submission, reflection draws both while open and after pause');

@@ -285,3 +285,9 @@ body:has(#teacherOpen) #classroomBar,body:has(#teacherOpen) #courseRoute,#lesson
 
 .initial-actions{display:flex;align-items:center;gap:.5rem}
 #studentInitialCard .reflection-record>p{border:1px solid #b6a38b;border-radius:8px;padding:.75rem}
+
+#reflectionSummary{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:2rem;border:0;border-radius:0;background:#fffaf0;font-size:clamp(1.6rem,6vw,5rem)}
+#reflectionSummary[open]{display:grid;place-items:center}
+#reflectionSummary .reflection-summary-lines p{margin-block:0}
+#reflectionSummary .reflection-summary-lines p+p{margin-block-start:1em}
+#closeReflectionSummary{position:absolute;right:1rem;bottom:1rem;font-size:1rem}

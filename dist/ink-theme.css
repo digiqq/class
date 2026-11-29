@@ -1,0 +1,74 @@
+:root{
+ --ink-serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+ --ink-paper:#f5e4ca;
+ --ink-option-line:#ba956c;
+ --ink-option-selected:#98603d;
+ --ink-option-fill:#fbefdc;
+ --ink-fly:url("/assets/ink/brushwork.webp");
+ --ink-lanting:url("/assets/ink/lanting.webp");
+ --ink-flow:url("/assets/ink/composition.webp");
+ --ink-bamboo:url("/assets/ink/bamboo.webp");
+ --ink-scroll:url("/assets/ink/option-scroll.webp?v=warm-scroll-v2");
+ --ink-scene:var(--ink-bamboo);
+}
+html{min-height:100%}
+body:has(.topbar){--ink-scene:var(--ink-lanting)}
+.course-pen body,body[data-course-skin="pen"]{--ink-scene:var(--ink-fly)}
+body[data-course-skin="structure"],body:has(.description-bank){--ink-scene:var(--ink-bamboo)}
+body[data-course-skin="composition"],body[data-course-skin="manuscript"]{--ink-scene:var(--ink-flow)}
+body[data-course-skin="practice"]{--ink-scene:var(--ink-bamboo)}
+body{
+ min-height:100vh;
+ background:var(--ink-paper) var(--ink-scene) center top / cover no-repeat fixed;
+}
+main>header:not(.intro-cover){
+ background:#fbefdbd9;
+ border-bottom:1px solid #d9c6ac;
+ padding-inline:clamp(1rem,3vw,2.25rem);
+}
+main>header h1,main h2{font-family:var(--ink-serif)}
+#lesson,.app-shell,#courseModule>.intro-panel,.course-pen #main,#classBar+main,.course-structure main{
+ background-color:#fff9efd4;
+}
+.intro-cover{
+ background:var(--ink-paper) var(--ink-bamboo) center / cover no-repeat;
+}
+.intro-cover .cover-heading{
+ pointer-events:none;
+ position:absolute;inset:0;display:grid;place-items:center;
+ width:auto;height:auto;margin:0;padding:0 7%;clip-path:none;
+ color:#51341f;font-family:var(--ink-serif);font-size:clamp(2rem,6.3vw,6rem);
+ letter-spacing:.09em;text-shadow:0 1px 2px #fff5e3;white-space:normal;text-align:center;
+}
+button:focus-visible{outline-offset:3px}
+:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button:not(.thumb):not(.practice-card):not(.card),.script-chip{
+ background:var(--ink-option-fill);
+ color:#49382b;border:1px solid var(--ink-option-line);border-radius:8px;
+ padding:.65em clamp(.85em,2vw,1.35em);min-height:42px;
+ box-shadow:none;overflow-wrap:anywhere;
+}
+.option-list button:not(.thumb):not(.practice-card):not(.card){
+ background:var(--ink-option-fill) var(--ink-scroll) center / 100% 100% no-repeat;
+}
+:is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button[aria-pressed="true"]:not(.thumb):not(.practice-card):not(.card),.script-chip[data-linked]{
+ color:#4c2319;border-color:var(--ink-option-selected);
+ background:#eed6b8;
+ font-weight:700;
+}
+@media(hover:hover){
+ :is(.option-list,.description-bank,.shape-judgment,.choices,.final-choices) button:not(:disabled):hover,.script-chip:not(:disabled):hover{border-color:#b59067}
+}
+#worksGrid button.work-card{border-color:var(--ink-option-line);background:#fff8ec}
+#worksGrid button.work-card:is(:hover,[aria-pressed="true"]){border-color:var(--ink-option-selected);background:#f7e4ca}
+#reflectionSummary{
+ background:var(--ink-paper) var(--ink-flow) center / cover no-repeat;
+ color:#30251e;font-family:var(--ink-serif);
+}
+#reflectionSummary[open]{padding:clamp(1rem,5vw,5rem)}
+#reflectionSummary .reflection-summary-lines{font-size:clamp(1.9rem,4.6vw,4.6rem)}
+#reflectionSummary .reflection-summary-lines p+p{margin-block-start:.7em}
+#closeReflectionSummary{bottom:clamp(1rem,3vw,2.5rem);right:clamp(1rem,3vw,2.5rem)}
+@media(max-width:600px){
+ body{background-attachment:scroll;background-size:auto 100svh}
+ #reflectionSummary{background-position:center}
+}

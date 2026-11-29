@@ -332,17 +332,21 @@ async function api(req,env,url){
  }
  if((action==='draw-review'||action==='compare-review')&&req.method==='POST'){
   if(!teacherKey||await hash(teacherKey)!==room.teacher_key)return json({error:'只有开课教师可以抽看课堂表达。'},403);
-  if(room.phase!==6||room.activity_open)return json({error:'请先暂停学生作答，再抽学号。'},409);
+  if(room.phase!==6)return json({error:'请进入再感受环节后，再抽学号。'},409);
   let body;try{body=await req.json()}catch{return json({error:'请求格式错误。'},400)}
   const previous=Number.isInteger(body?.previous)?body.previous:0;
   const row=await env.DB.prepare(`WITH roster AS (
-     SELECT student_key, impression, ROW_NUMBER() OVER (ORDER BY rowid) AS student_no
-     FROM zhangfa_first_impressions WHERE room_code=?
+     SELECT student_key, impression, ROW_NUMBER() OVER (ORDER BY source, seq) AS student_no FROM (
+       SELECT student_key, impression, 0 AS source, rowid AS seq FROM zhangfa_first_impressions WHERE room_code=?
+       UNION ALL
+       SELECT r.student_key, NULL, 1, r.rowid FROM zhangfa_review_impressions r WHERE r.room_code=?
+       AND NOT EXISTS (SELECT 1 FROM zhangfa_first_impressions f WHERE f.room_code=r.room_code AND f.student_key=r.student_key)
+     )
    )
    SELECT f.student_no, f.impression AS first_impression, r.review
    FROM roster f JOIN zhangfa_review_impressions r ON r.student_key=f.student_key
    WHERE r.room_code=? AND f.student_no<>? ORDER BY RANDOM() LIMIT 1`)
-   .bind(m[1],m[1],previous).first();
+   .bind(m[1],m[1],m[1],previous).first();
   return json({sample:row?{studentNumber:row.student_no,first:row.first_impression,sharedObservation:room.shared_observation,review:row.review}:null});
  }
  if(action==='first-impression'&&req.method==='POST'){

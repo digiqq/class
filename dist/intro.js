@@ -137,7 +137,7 @@ function renderCourseIntro(module,paperComplete=false){
   window.scrollTo(0,0);
   return;
  }
- if(stage===-1)module.innerHTML=`<section class="intro-cover"><h1 id="coverTitle" class="cover-heading">书法艺术的魅力</h1><img class="cover-scroll-art" src="/course/intro/brush-cover.jpg" alt="" width="1672" height="941" fetchpriority="high"><span class="intro-paper" aria-hidden="true"></span><button type="button" id="introNoteNext" class="intro-cover-hit" aria-labelledby="coverTitle" aria-describedby="coverAction"></button><span id="coverAction" hidden>进入课堂开场</span></section>`;
+ if(stage===-1)module.innerHTML=`<section class="intro-cover"><h1 id="coverTitle" class="cover-heading">书法艺术的魅力</h1><span class="intro-paper" aria-hidden="true"></span><button type="button" id="introNoteNext" class="intro-cover-hit" aria-labelledby="coverTitle" aria-describedby="coverAction"></button><span id="coverAction" hidden>进入课堂开场</span></section>`;
  else if(paperStep){
   if(!module.querySelector('#introPaperScene'))module.innerHTML=introPaperScene();
   const scene=module.querySelector('#introPaperScene');
