@@ -46,7 +46,7 @@ async function openFixedRoom(req,env){
  const authenticated=!!key&&!!active&&await hash(key)===active.teacher_key;
  const secret=body?.secret;
  const unlocked=typeof secret==='string'&&secret.length<=512&&await hash(secret)===await hash(env.TEACHER_SECRET);
- if(!authenticated&&!unlocked)return json({error:'请输入正确的教师口令。'},403);
+ if(!authenticated&&!unlocked)return json({error:'请从教师专用链接打开课堂。'},403);
  const keyForCode=async code=>(await hash('fixed-room:'+code+':'+env.TEACHER_SECRET)+(await hash('fixed-room-suffix:'+code+':'+env.TEACHER_SECRET)).slice(0,8));
  if(active&&!body?.startNew){
   const recovered=authenticated?key:await keyForCode(active.code);
@@ -80,7 +80,7 @@ async function api(req,env,url){
  }
  if(fixed&&url.pathname==='/api/room/'+fixed&&req.method==='GET'){
   const active=await fixedRoom(env);
-  return active?json({code:active.code,...publicRoom(active)}):json({error:'老师还没有开启课堂，请稍后重试。'},404);
+  return active?json({code:active.code,...publicRoom(active)}):json({error:'老师还没有开课，请稍候。课堂开启后会自动进入。',waitingForTeacher:true},404);
  }
  const m=url.pathname.match(/^\/api\/room\/(\d{6})(?:\/(expression|draw|my-callout|shared-observation|first-impression|draw-first|review-impression|draw-review|compare-review|practice|practice-list|practice-show|course-step|structure|structure-stats|lanting-stage|lanting-expression|lanting-mine|lanting-draw|lanting-compare|previous-page|activity-gate|lanting-return|pen-observation|pen-draw|pen-match(?:-answer|-advance|-count|-stats|-draw)?|structure-draw|intro-stage|script-gate|script-reveal|script-submit|script-stats))?$/);if(!m)return json({error:'未找到此功能。'},404);
  const room=await env.DB.prepare('SELECT * FROM zhangfa_rooms WHERE code=?').bind(m[1]).first();

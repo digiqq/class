@@ -10,7 +10,7 @@ const origin = new URL(process.env.CLASSROOM_ORIGIN).origin;
 const fixedCode = process.env.CLASSROOM_FIXED_CODE;
 const teacherSecret = process.env.CLASSROOM_TEACHER_SECRET;
 if (fixedCode && (!/^\d{6}$/.test(fixedCode) || !teacherSecret || teacherSecret.length < 24 || teacherSecret.length > 512)) {
-  throw new Error('固定课堂码须为六位数字，教师口令长度须为 24–512 个字符。');
+  throw new Error('固定课堂码须为六位数字，教师链接密钥长度须为 24–512 个字符。');
 }
 const port = Number(process.env.CLASSROOM_PORT ?? 3080);
 const db = new DatabaseSync(process.env.CLASSROOM_DATABASE ?? './classroom.sqlite');
