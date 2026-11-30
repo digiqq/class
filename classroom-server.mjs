@@ -7,6 +7,11 @@ import { extname } from 'node:path';
 import worker from './dist/server/index.js';
 
 const origin = new URL(process.env.CLASSROOM_ORIGIN).origin;
+const fixedCode = process.env.CLASSROOM_FIXED_CODE;
+const teacherSecret = process.env.CLASSROOM_TEACHER_SECRET;
+if (fixedCode && (!/^\d{6}$/.test(fixedCode) || !teacherSecret || teacherSecret.length < 24 || teacherSecret.length > 512)) {
+  throw new Error('固定课堂码须为六位数字，教师口令长度须为 24–512 个字符。');
+}
 const port = Number(process.env.CLASSROOM_PORT ?? 3080);
 const db = new DatabaseSync(process.env.CLASSROOM_DATABASE ?? './classroom.sqlite');
 db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON');
@@ -97,7 +102,7 @@ createServer(async (incoming, outgoing) => {
       }
       options.body = Buffer.concat(chunks);
     }
-    const response = await worker.fetch(new Request(url, options), { DB: databaseBinding });
+    const response = await worker.fetch(new Request(url, options), { DB: databaseBinding, FIXED_CODE: fixedCode, TEACHER_SECRET: teacherSecret });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     if (response.body) await pipeline(Readable.fromWeb(response.body), outgoing);
     else outgoing.end();

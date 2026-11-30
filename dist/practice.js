@@ -22,11 +22,11 @@ function practiceCards(interactive=false,chosen=-1,hideScript=false){
 }
 function practiceDraft(){
  const key='zhangfa-practice:'+room.code+':'+room.student;
- if(practiceState?.key!==key){let data;try{data=JSON.parse(sessionStorage.getItem(key))}catch{}
+ if(practiceState?.key!==key){let data;try{data=JSON.parse(localStorage.getItem(key)??sessionStorage.getItem(key))}catch{}
   practiceState={key,work:-1,drafts:[{},{}],...data};
  }return practiceState;
 }
-function savePracticeDraft(s){try{sessionStorage.setItem(s.key,JSON.stringify({work:s.work,drafts:s.drafts}))}catch{}}
+function savePracticeDraft(s){try{localStorage.setItem(s.key,JSON.stringify({work:s.work,drafts:s.drafts}))}catch{}}
 function bindPracticeZoom(work){
  const el=$('#practiceViewport'),img=$('#practiceImage'),label=$('#practiceScale');
  const pointers=new Map();let gesture,zoom=1,base=0;
