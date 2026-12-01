@@ -30,10 +30,19 @@ assert.equal((await video.arrayBuffer()).byteLength, 64);
 let state = await request('', { course: true });
 const { code, key } = state;
 const classroom = '/' + code;
+assert.equal(state.entryCode, '353353');
+const fixedJoin = '/353353?join=1';
 assert.equal((await request(classroom)).introStage, state.introStage);
 for (let stage = state.introStage + 1; stage <= 7; stage++) {
   state = await request(classroom + '/intro-stage', { stage, revision: state.navRevision }, key);
 }
+const anotherCover = await request('', { course: true });
+assert.equal(anotherCover.entryCode, '353353');
+assert.notEqual(anotherCover.code, code);
+const { entryCode, ...liveState } = await request(classroom);
+assert.equal(entryCode, '353353');
+assert.deepEqual(await request(fixedJoin), { code, ...liveState });
+await request(classroom + '/script-gate', { open: true, revision: state.navRevision }, anotherCover.key, 403);
 const answer = { student: crypto.randomUUID(), answers: ['zhuan', 'li', 'kai', 'xing', 'cao'] };
 await request(classroom + '/script-submit', answer, undefined, 409);
 state = await request(classroom + '/script-gate', { open: true, revision: state.navRevision }, key);
@@ -194,3 +203,14 @@ const resumedPractice=await request(classroom+'/activity-gate',{open:true,revisi
 await request(classroom+'/practice',practiceAnswer);
 assert.equal((await request(classroom+'/previous-page',{revision:resumedPractice.navRevision},key)).phase,6);
 console.log('PASS: locked initial and review stages, authorized submission, reflection draws both while open and after pause');
+
+const rejoined = await request(fixedJoin);
+assert.equal(rejoined.code, code);
+assert.equal(rejoined.phase, 6);
+await request('/' + anotherCover.code + '/intro-stage', {
+  stage: 0, revision: anotherCover.navRevision
+}, anotherCover.key);
+const nextClassroom = await request(fixedJoin);
+assert.equal(nextClassroom.code, anotherCover.code);
+assert.equal(nextClassroom.introStage, 0);
+console.log('PASS: fixed cover code, isolated teacher controls, rejoining the current activity, and opening a new classroom');

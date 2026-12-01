@@ -12,7 +12,7 @@ function loadRoom(){try{return JSON.parse(sessionStorage.getItem('zhangfa-classr
 function storeRoom(){try{sessionStorage.setItem('zhangfa-classroom',JSON.stringify(room))}catch{}}
 async function roomRequest(path,body,key){
  const res=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(body)});
- const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'连接失败，请重试。'),{httpStatus:res.status});return data;
+ const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'连接失败，请重试。'),{httpStatus:res.status,waitingForClassroom:data.waitingForClassroom});return data;
 }
 function activate(next){
  clearTimeout(timer);showStudentCallout(null);requestEpoch++;room=next;projectedExpression=null;lastDrawn=null;projectedFirst=null;lastFirst=null;projectedReview=null;reviewComparison=false;
@@ -36,14 +36,22 @@ async function createClassroom(){
  catch(e){status.textContent=e.message;if(button)button.disabled=false}
  finally{busy=false}
 }
+let joinRetry;
 async function joinClassroom(code){
  if(room||busy)return;
+ clearTimeout(joinRetry);
  busy=true;status.textContent='正在加入课堂…';
- try{activate({...await roomRequest('/api/room/'+code),role:'student',code})}
- catch(e){status.textContent=e.message}
+ try{
+  const current=await roomRequest('/api/room/'+code+(fullCourse?'?join=1':''));
+  activate({...current,role:'student',code:current.code||code});
+ }catch(e){
+  status.textContent=e.message;
+  if(e.waitingForClassroom)joinRetry=setTimeout(()=>joinClassroom(code),3500);
+ }
  finally{busy=false}
 }
-const invite=()=>{const url=new URL(room.courseStep?'/':'/zhangfa',location.origin);url.searchParams.set('class',room.code);return url};
+const displayedCode=()=>room.entryCode||room.code;
+const invite=()=>{const url=new URL(room.courseStep?'/':'/zhangfa',location.origin);url.searchParams.set('class',displayedCode());return url};
 function drawControls(){
  const bar=$('#classroomBar');
  bar.classList.toggle('classroom-compact',fullCourse);
@@ -60,8 +68,8 @@ function drawControls(){
   return;
  }
  if(fullCourse){
-  controls.innerHTML=room.role==='teacher'?`<button type="button" id="showJoinQr" aria-label="放大入课二维码">${classroomQrGraphic(invite())}</button><a class="cover-room-code" href="/?join=1" target="_blank" rel="noopener" aria-label="课堂码 ${esc(room.code)}，打开手动加入页面">课堂码 <strong>${esc(room.code)}</strong></a><span id="livePhase" hidden></span>`:'<span id="livePhase" hidden></span>';
-  if($('#showJoinQr'))$('#showJoinQr').onclick=()=>openClassroomQr(invite(),room.code);
+  controls.innerHTML=room.role==='teacher'?`<button type="button" id="showJoinQr" aria-label="放大入课二维码">${classroomQrGraphic(invite())}</button><a class="cover-room-code" href="/?join=1" target="_blank" rel="noopener" aria-label="课堂码 ${esc(displayedCode())}，打开手动加入页面">课堂码 <strong>${esc(displayedCode())}</strong></a><span id="livePhase" hidden></span>`:'<span id="livePhase" hidden></span>';
+  if($('#showJoinQr'))$('#showJoinQr').onclick=()=>openClassroomQr(invite(),displayedCode());
   return;
  }
  controls.innerHTML=`<span class="room-badge">课堂码 <strong>${esc(room.code)}</strong></span><span id="livePhase">${phases[room.phase]}</span>${room.role==='teacher'?'<button id="showJoinQr">显示课堂二维码</button>':''}<button id="leaveRoom">退出课堂</button>`;

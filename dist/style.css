@@ -126,6 +126,7 @@ nav:has(button[hidden]){grid-template-columns:1fr;justify-items:start}
 }
 .intro-cover .intro-cover-hit:focus-visible{outline:3px solid #5d8272;outline-offset:-6px}
 .classroom-bar.classroom-compact{background:none;border:0;border-radius:0}
+.classroom-compact:not(.cover-invite) :is(#showJoinQr,.cover-room-code){display:none}
 .classroom-bar.classroom-flow #classroomControls,.classroom-bar.classroom-flow:not(:has(#classroomStatus:not(:empty))){display:none}
 .classroom-bar.cover-invite{
   position:absolute;top:clamp(10px,2.6vw,32px);right:clamp(10px,2.6vw,32px);z-index:3;
