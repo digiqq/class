@@ -32,17 +32,19 @@ const { code, key } = state;
 const classroom = '/' + code;
 assert.equal(state.entryCode, '353353');
 const fixedJoin = '/353353?join=1';
+const waitingStudent = await request(fixedJoin);
+assert.equal(waitingStudent.code, code);
+assert.equal(waitingStudent.introStage, -1);
 assert.equal((await request(classroom)).introStage, state.introStage);
 for (let stage = state.introStage + 1; stage <= 7; stage++) {
   state = await request(classroom + '/intro-stage', { stage, revision: state.navRevision }, key);
 }
-const anotherCover = await request('', { course: true });
-assert.equal(anotherCover.entryCode, '353353');
-assert.notEqual(anotherCover.code, code);
 const { entryCode, ...liveState } = await request(classroom);
 assert.equal(entryCode, '353353');
 assert.deepEqual(await request(fixedJoin), { code, ...liveState });
-await request(classroom + '/script-gate', { open: true, revision: state.navRevision }, anotherCover.key, 403);
+assert.equal((await request('/' + waitingStudent.code)).introStage, 7);
+const standaloneRoom = await request('', { course: false });
+await request(classroom + '/script-gate', { open: true, revision: state.navRevision }, standaloneRoom.key, 403);
 const answer = { student: crypto.randomUUID(), answers: ['zhuan', 'li', 'kai', 'xing', 'cao'] };
 await request(classroom + '/script-submit', answer, undefined, 409);
 state = await request(classroom + '/script-gate', { open: true, revision: state.navRevision }, key);
@@ -207,6 +209,13 @@ console.log('PASS: locked initial and review stages, authorized submission, refl
 const rejoined = await request(fixedJoin);
 assert.equal(rejoined.code, code);
 assert.equal(rejoined.phase, 6);
+const anotherCover = await request('', { course: true });
+assert.equal(anotherCover.entryCode, '353353');
+assert.notEqual(anotherCover.code, code);
+const nextWaitingStudent = await request(fixedJoin);
+assert.equal(nextWaitingStudent.code, anotherCover.code);
+assert.equal(nextWaitingStudent.introStage, -1);
+assert.equal((await request(classroom)).phase, 6);
 await request('/' + anotherCover.code + '/intro-stage', {
   stage: 0, revision: anotherCover.navRevision
 }, anotherCover.key);
