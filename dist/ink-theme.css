@@ -248,7 +248,6 @@ button:focus-visible{outline-offset:3px}
  z-index:4;
  width:auto;height:auto;
 }
-#classExtension[data-scene="wishes"][data-title-only="true"] #extensionPrev{display:none}
 
 /* Keep the ink title inside the frame on older classroom projectors. */
 @media(max-aspect-ratio:4/3){
