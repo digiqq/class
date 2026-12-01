@@ -50,7 +50,8 @@ async function createClassroom(secret='', startNew=false){
   activate({...next,role:'teacher'});
  }catch(e){
   if(fixedEntry&&e.httpStatus===403){try{localStorage.removeItem(teacherKeyStorage)}catch{}}
-  status.textContent=fixedEntry&&e.httpStatus===403?'请从教师专用链接打开课堂。':e.message;if(button)button.disabled=false;
+  status.textContent=fixedEntry&&e.httpStatus===403&&!secret&&!startNew?'':e.message;
+  if(button)button.disabled=false;
  }
  finally{busy=false}
 }

@@ -191,7 +191,8 @@ function renderCourseIntro(module,paperComplete=false){
     try{await nextImageReady}finally{busy=false}
     if(shownCourse!==id)return;
    }
-   if(stage===-1&&isCourseCover){await createClassroom();return}
+   if(stage===-1&&isCourseCover&&!fixedEntry){await createClassroom();return}
+   if(stage===-1)status.textContent='';
    if(stage===7){location.search='?preview=1';return}
    introPreview++;renderCourseShell();return;
   }
