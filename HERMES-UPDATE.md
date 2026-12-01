@@ -26,15 +26,3 @@
 - 延伸页的生活四图逐张出现并横向成排。祝福页先将两张图依次收至左右，再点空白处出现中间图，三图单排，左右等大，中间同高且更宽。
 
 本次微调验收：确认教学底图亮度降低；教师端「用笔之美」公布答案后，五个表述下方直接显示「小结」按钮。
-
-## 固定二维码与课堂码
-
-请在 GitHub `digiqq/class` 的 `main` 取包含固定课堂入口的提交，按原流程更新现有 `class.thezrz.com` 站点。建议课后切换，保留现有数据库及发布目录备份。
-
-1. 沿用 `/etc/zhangfa-classroom.env` 中的端口和数据库路径，核对 `CLASSROOM_ORIGIN=https://class.thezrz.com`，设置 `CLASSROOM_FIXED_CODE=353353`。已有 `CLASSROOM_TEACHER_SECRET` 时直接沿用，否则用 `openssl rand -hex 18` 生成并写入同一环境文件。这是服务器生成教师专用链接所用的密钥，网页不要求教师输入任何口令。
-2. 同步提交里的 `dist/`、`classroom-server.mjs` 和 `drizzle/`，重启 `zhangfa-classroom.service`。首次部署时自动应用 `0014_fixed_classroom_entry.sql`。
-3. 把教师专用链接单独交给授课教师收藏，格式为 `https://class.thezrz.com/#teacher=<CLASSROOM_TEACHER_SECRET 的值>`。若旧密钥含 URL 特殊字符，先对其值做 URL 百分号编码。点击专用链接直接开课或继续当前课堂。已打开过专用链接的浏览器可从普通首页继续同一堂课。教师专用链接仅给授课教师。
-4. 用普通首页和教师专用链接分别验收封面右上角。相同的二维码在上，课堂码 **353353** 在下。二维码解码应是 `https://class.thezrz.com/?class=353353`。用学生浏览器先扫码等待，再开课，确认自动加入。课堂中途关闭学生网页，用同一浏览器重新扫码，确认接上老师当前环节。
-5. 下一堂课从封面开始时，在已打开过教师专用链接的浏览器访问 `https://class.thezrz.com/?new-class=1`，点「开启新一堂课」并确认。如果换了浏览器，可在教师专用链接的 `#teacher=` 前加 `?new-class=1`。学生始终扫原来的固定码。
-
-验收后，请报告实际部署提交、服务状态和手机扫码结果。

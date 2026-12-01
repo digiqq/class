@@ -8,21 +8,14 @@ const fullCourse=location.pathname!=='/zhangfa';
 const scannedCode=/^\d{6}$/.test(params.get('class')||'')?params.get('class'):'';
 const wantsJoin=!!scannedCode||params.has('join');
 const isCourseCover=fullCourse&&!wantsJoin&&!params.has('preview');
-const newFixedClass=isCourseCover&&params.get('new-class')==='1';
-const teacherKeyStorage='zhangfa-fixed-teacher';
-let fixedEntry=null, joinRetry=null;
-const teacherLink=isCourseCover?new URLSearchParams(location.hash.slice(1)).get('teacher')||'':'';
-
-function fixedTeacherKey(){try{return localStorage.getItem(teacherKeyStorage)||''}catch{return ''}}
-
 function loadRoom(){try{return JSON.parse(sessionStorage.getItem('zhangfa-classroom')||'null')}catch{return null}}
 function storeRoom(){try{sessionStorage.setItem('zhangfa-classroom',JSON.stringify(room))}catch{}}
 async function roomRequest(path,body,key){
  const res=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(body)});
- const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'连接失败，请重试。'),{httpStatus:res.status,waitingForTeacher:data.waitingForTeacher===true});return data;
+ const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'连接失败，请重试。'),{httpStatus:res.status});return data;
 }
 function activate(next){
- clearTimeout(timer);clearTimeout(joinRetry);showStudentCallout(null);requestEpoch++;room=next;projectedExpression=null;lastDrawn=null;projectedFirst=null;lastFirst=null;projectedReview=null;reviewComparison=false;
+ clearTimeout(timer);showStudentCallout(null);requestEpoch++;room=next;projectedExpression=null;lastDrawn=null;projectedFirst=null;lastFirst=null;projectedReview=null;reviewComparison=false;
  if(room?.role==='student'){
   try{room.student=localStorage.getItem('zhangfa-student-'+room.code)||sessionStorage.getItem('zhangfa-student-'+room.code)||room.student||crypto.randomUUID();localStorage.setItem('zhangfa-student-'+room.code,room.student)}catch{room.student=room.student||crypto.randomUUID()}
   room.draftKey='zhangfa-v3:'+room.code+':'+room.student;
@@ -33,84 +26,46 @@ function activate(next){
  selected=[...(draft?.selected||[])];feelings=[...(draft?.feelings||[])];feeling=draft?.feeling||'';reason=draft?.reason||'';judged=!!(draft?.judged||feelings.length||feeling);finished=false;
  teacherArtOpened=!!(room?.role==='teacher'&&room.phase>=4);teacherWork=0;wordChosen=false;group=0;variant=0;guide=false;window.classroom=room;loadEmotionDraft();storeRoom();status.textContent='';drawControls();applyPhase();if(room)schedulePoll();
 }
-async function createClassroom(secret='', startNew=false){
+async function createClassroom(){
  if(room||busy)return;
  const button=$('#createRoom');
  busy=true;
  if(button)button.disabled=true;
- status.textContent=fixedEntry?'正在打开课堂…':'正在生成课堂码…';
- try{
-  const next=fixedEntry&&isCourseCover
-   ?await roomRequest('/api/room-entry',{secret,startNew},fixedTeacherKey())
-   :await roomRequest('/api/room',{course:fullCourse});
-  if(fixedEntry&&isCourseCover){
-   try{localStorage.setItem(teacherKeyStorage,next.key)}catch{}
-   if(startNew||teacherLink)history.replaceState(null,'',location.pathname);
-  }
-  activate({...next,role:'teacher'});
- }catch(e){
-  if(fixedEntry&&e.httpStatus===403){try{localStorage.removeItem(teacherKeyStorage)}catch{}}
-  status.textContent=fixedEntry&&e.httpStatus===403&&!secret&&!startNew?'':e.message;
-  if(button)button.disabled=false;
- }
+ status.textContent='正在生成课堂码…';
+ try{activate({...await roomRequest('/api/room',{course:fullCourse}),role:'teacher'})}
+ catch(e){status.textContent=e.message;if(button)button.disabled=false}
  finally{busy=false}
 }
 async function joinClassroom(code){
  if(room||busy)return;
- clearTimeout(joinRetry);
  busy=true;status.textContent='正在加入课堂…';
- try{const current=await roomRequest('/api/room/'+code);activate({...current,role:'student',code:current.code||code})}
- catch(e){
-  status.textContent=e.message;
-  if(e.waitingForTeacher)joinRetry=setTimeout(()=>joinClassroom(code),3500);
- }
+ try{activate({...await roomRequest('/api/room/'+code),role:'student',code})}
+ catch(e){status.textContent=e.message}
  finally{busy=false}
 }
-const displayedCode=()=>fixedEntry?.code||room.code;
-const invite=()=>{
- const url=new URL(fixedEntry||room.courseStep?'/':'/zhangfa',fixedEntry?.origin||location.origin);
- url.searchParams.set('class',displayedCode());
- return url;
-};
-function coverInvite(){
- return `<button type="button" id="showJoinQr" aria-label="放大入课二维码">${classroomQrGraphic(invite())}</button><a class="cover-room-code" href="/?join=1" target="_blank" rel="noopener" aria-label="课堂码 ${esc(displayedCode())}，打开手动加入页面">课堂码 <strong>${esc(displayedCode())}</strong></a><span id="livePhase" hidden></span>`;
-}
-function bindJoinQr(){
- $('#showJoinQr').onclick=()=>openClassroomQr(invite(),displayedCode());
-}
+const invite=()=>{const url=new URL(room.courseStep?'/':'/zhangfa',location.origin);url.searchParams.set('class',room.code);return url};
 function drawControls(){
  const bar=$('#classroomBar');
  bar.classList.toggle('classroom-compact',fullCourse);
  if(!room){
   if(isCourseCover){
-   if(!fixedEntry){
-    controls.innerHTML='<button type="button" id="createRoom">生成课堂码</button>';
-    $('#createRoom').onclick=()=>createClassroom();
-    return;
-   }
-   controls.innerHTML=coverInvite();
-   bindJoinQr();
-   if(newFixedClass&&(teacherLink||fixedTeacherKey())){
-    controls.insertAdjacentHTML('beforeend','<button type="button" id="createRoom">开启新一堂课</button>');
-    $('#createRoom').onclick=()=>{
-     if(window.confirm('开启新一堂课后，固定二维码将指向新课堂。确定继续吗？'))createClassroom(teacherLink,true);
-    };
-   }
+   controls.innerHTML='<button type="button" id="createRoom">生成课堂码</button>';
+   $('#createRoom').onclick=createClassroom;
    return;
   }
   const canCreate=!fullCourse&&!wantsJoin;
   controls.innerHTML=(canCreate?'<button id="createRoom">开课</button>':'')+`<form id="joinRoom"><label for="roomCode">课堂码</label><input id="roomCode" name="code" maxlength="6" pattern="[0-9]{6}" required inputmode="numeric" placeholder="6 位数字" value="${esc(scannedCode)}"><button>加入课堂</button></form>`;
-  if(canCreate)$('#createRoom').onclick=()=>createClassroom();
+  if(canCreate)$('#createRoom').onclick=createClassroom;
   $('#joinRoom').onsubmit=e=>{e.preventDefault();joinClassroom($('#roomCode').value.trim())};
   return;
  }
  if(fullCourse){
-  controls.innerHTML=room.role==='teacher'?coverInvite():'<span id="livePhase" hidden></span>';
-  if(room.role==='teacher')bindJoinQr();
+  controls.innerHTML=room.role==='teacher'?`<button type="button" id="showJoinQr" aria-label="放大入课二维码">${classroomQrGraphic(invite())}</button><a class="cover-room-code" href="/?join=1" target="_blank" rel="noopener" aria-label="课堂码 ${esc(room.code)}，打开手动加入页面">课堂码 <strong>${esc(room.code)}</strong></a><span id="livePhase" hidden></span>`:'<span id="livePhase" hidden></span>';
+  if($('#showJoinQr'))$('#showJoinQr').onclick=()=>openClassroomQr(invite(),room.code);
   return;
  }
  controls.innerHTML=`<span class="room-badge">课堂码 <strong>${esc(room.code)}</strong></span><span id="livePhase">${phases[room.phase]}</span>${room.role==='teacher'?'<button id="showJoinQr">显示课堂二维码</button>':''}<button id="leaveRoom">退出课堂</button>`;
- if($('#showJoinQr'))$('#showJoinQr').onclick=()=>openClassroomQr(invite(),displayedCode());
+ if($('#showJoinQr'))$('#showJoinQr').onclick=()=>openClassroomQr(invite(),room.code);
  $('#leaveRoom').onclick=()=>activate(null);
 }
 function schedulePoll(){
@@ -506,36 +461,9 @@ async function drawReflectionPair(excludeCurrent){
 }
 let teacherArtOpened=false;
 async function bootClassroom(){
- if(isCourseCover){
-  try{
-   const entry=await roomRequest('/api/room-entry');
-   if(entry.code){
-    fixedEntry=entry;
-    if(entry.origin!==location.origin){
-     location.replace(new URL(location.pathname+location.search+location.hash,entry.origin));
-     return;
-    }
-    drawControls();applyPhase();
-    if(!newFixedClass&&(teacherLink||fixedTeacherKey()))await createClassroom(teacherLink);
-    return;
-   }
-  }catch(e){
-   if(e.httpStatus!==404){
-    status.textContent=e.message;
-    applyPhase();
-    return;
-   }
-  }
- }
- if(scannedCode){
-  drawControls();applyPhase();await joinClassroom(scannedCode);return;
- }
  const prior=loadRoom();
  const reusable=prior&&!params.has('preview')&&/^\d{6}$/.test(prior.code)&&phases[prior.phase]&&['teacher','student'].includes(prior.role)&&(fullCourse===!!prior.courseStep||scannedCode)&&(!wantsJoin||(prior.role==='student'&&(!scannedCode||scannedCode===prior.code)));
- if(reusable&&prior.role==='student'){
-  drawControls();applyPhase();await joinClassroom(prior.code);return;
- }
- if(reusable&&!isCourseCover){activate(prior);return}
+ if(reusable&&!(isCourseCover&&prior.role==='teacher')){activate(prior);return}
  drawControls();applyPhase();
  if(reusable){
   const button=$('#createRoom');

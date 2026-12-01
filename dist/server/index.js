@@ -19,72 +19,24 @@ const penFigures=[
 const structureKey=['C','A','B','E','D'];
 const expiry=12*60*60*1000;
 async function hash(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),v=>v.toString(16).padStart(2,'0')).join('')}
-const publicRoom=room=>({
- ...state(room.phase,room.course_step,room.lanting_round,room.nav_revision),
- introStage:room.intro_stage,scriptOpen:room.script_open===1,scriptRevealed:room.script_open===2,
- activityOpen:room.activity_open===1,sharedObservation:room.shared_observation
-});
-function fixedRoom(env){
- return env.DB.prepare('SELECT r.* FROM zhangfa_fixed_entry e JOIN zhangfa_rooms r ON r.code=e.room_code WHERE e.code=?').bind(env.FIXED_CODE).first();
-}
-async function createRoom(env,course,teacherKey){
- const courseStep=course?1:0, introStage=course?-1:8;
- await env.DB.prepare('DELETE FROM zhangfa_rooms WHERE created_at < ? AND code NOT IN (SELECT room_code FROM zhangfa_fixed_entry)').bind(Date.now()-expiry).run();
- for(let i=0;i<5;i++){
-  const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
-  if(code===env.FIXED_CODE)continue;
-  const key=await teacherKey?.(code)??(crypto.randomUUID()+crypto.randomUUID());
-  const result=await env.DB.prepare('INSERT OR IGNORE INTO zhangfa_rooms(code,teacher_key,created_at,course_step,intro_stage) VALUES(?,?,?,?,?)').bind(code,await hash(key),Date.now(),courseStep,introStage).run();
-  if(result.meta.changes)return {code,key,...state(0,courseStep,1,0),introStage};
- }
- return null;
-}
-async function openFixedRoom(req,env){
- let body;try{body=await req.json()}catch{return json({error:'请求格式错误。'},400)}
- const active=await fixedRoom(env);
- const key=req.headers.get('Authorization')?.match(/^Bearer ([0-9a-f-]{72})$/)?.[1];
- const authenticated=!!key&&!!active&&await hash(key)===active.teacher_key;
- const secret=body?.secret;
- const unlocked=typeof secret==='string'&&secret.length<=512&&await hash(secret)===await hash(env.TEACHER_SECRET);
- if(!authenticated&&!unlocked)return json({error:'请从教师专用链接打开课堂。'},403);
- const keyForCode=async code=>(await hash('fixed-room:'+code+':'+env.TEACHER_SECRET)+(await hash('fixed-room-suffix:'+code+':'+env.TEACHER_SECRET)).slice(0,8));
- if(active&&!body?.startNew){
-  const recovered=authenticated?key:await keyForCode(active.code);
-  if(!authenticated&&await hash(recovered)!==active.teacher_key){
-   await env.DB.prepare('UPDATE zhangfa_rooms SET teacher_key=? WHERE code=?').bind(await hash(recovered),active.code).run();
-  }
-  return json({code:active.code,key:recovered,...publicRoom(active)});
- }
- const candidate=await createRoom(env,true,keyForCode);
- if(!candidate)return json({error:'开课繁忙，请重试。'},503);
- const result=active
-  ?await env.DB.prepare('UPDATE zhangfa_fixed_entry SET room_code=? WHERE code=? AND room_code=?').bind(candidate.code,env.FIXED_CODE,active.code).run()
-  :await env.DB.prepare('INSERT OR IGNORE INTO zhangfa_fixed_entry(code,room_code) VALUES(?,?)').bind(env.FIXED_CODE,candidate.code).run();
- if(result.meta.changes)return json(candidate);
- await env.DB.prepare('DELETE FROM zhangfa_rooms WHERE code=?').bind(candidate.code).run();
- return json({error:'另一台教师设备已开启课堂，请重新打开。'},409);
-}
 async function api(req,env,url){
  if(!env.DB)return json({error:'课堂服务暂不可用，请稍后重试。'},503);
  if(req.method==='POST'&&req.headers.get('Origin')!==url.origin)return json({error:'请从课堂网页操作。'},403);
- const fixed=env.FIXED_CODE;
- if(url.pathname==='/api/room-entry'){
-  if(req.method==='GET')return json(fixed?{code:fixed,origin:url.origin}:{code:null});
-  if(req.method==='POST'&&fixed)return openFixedRoom(req,env);
-  return json({error:'未找到此功能。'},404);
- }
  if(url.pathname==='/api/room'&&req.method==='POST'){
   let body;try{body=await req.json()}catch{return json({error:'请求格式错误。'},400)}
-  const room=await createRoom(env,body?.course===true);
-  return room?json(room):json({error:'开课繁忙，请重试。'},503);
- }
- if(fixed&&url.pathname==='/api/room/'+fixed&&req.method==='GET'){
-  const active=await fixedRoom(env);
-  return active?json({code:active.code,...publicRoom(active)}):json({error:'老师还没有开课，请稍候。课堂开启后会自动进入。',waitingForTeacher:true},404);
+  const courseStep=body?.course===true?1:0, introStage=courseStep?-1:8;
+  await env.DB.prepare('DELETE FROM zhangfa_rooms WHERE created_at < ?').bind(Date.now()-expiry).run();
+  const key=crypto.randomUUID()+crypto.randomUUID(), digest=await hash(key);
+  for(let i=0;i<5;i++){
+   const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+   const r=await env.DB.prepare('INSERT OR IGNORE INTO zhangfa_rooms(code,teacher_key,created_at,course_step,intro_stage) VALUES(?,?,?,?,?)').bind(code,digest,Date.now(),courseStep,introStage).run();
+   if(r.meta.changes)return json({code,key,...state(0,courseStep,1,0),introStage});
+  }
+  return json({error:'开课繁忙，请重试。'},503);
  }
  const m=url.pathname.match(/^\/api\/room\/(\d{6})(?:\/(expression|draw|my-callout|shared-observation|first-impression|draw-first|review-impression|draw-review|compare-review|practice|practice-list|practice-show|course-step|structure|structure-stats|lanting-stage|lanting-expression|lanting-mine|lanting-draw|lanting-compare|previous-page|activity-gate|lanting-return|pen-observation|pen-draw|pen-match(?:-answer|-advance|-count|-stats|-draw)?|structure-draw|intro-stage|script-gate|script-reveal|script-submit|script-stats))?$/);if(!m)return json({error:'未找到此功能。'},404);
- const room=await env.DB.prepare('SELECT * FROM zhangfa_rooms WHERE code=?').bind(m[1]).first();
- if(!room||(Date.now()-room.created_at>=expiry&&(!fixed||(await fixedRoom(env))?.code!==m[1])))return json({error:'课堂码无效或已过期，请向老师确认。'},404);
+ const room=await env.DB.prepare('SELECT phase,teacher_key,created_at,course_step,lanting_round,nav_revision,pen_stage,intro_stage,script_open,activity_open,shared_observation,teacher_first_impression FROM zhangfa_rooms WHERE code=?').bind(m[1]).first();
+ if(!room||Date.now()-room.created_at>=expiry)return json({error:'课堂码无效或已过期，请向老师确认。'},404);
  const action=m[2], teacherKey=req.headers.get('Authorization')?.match(/^Bearer ([\da-f-]{72})$/)?.[1];
  if(['activity-gate','lanting-return'].includes(action)&&req.method==='POST'){
   if(!teacherKey||await hash(teacherKey)!==room.teacher_key)return json({error:'请由开课教师操作。'},403);
@@ -465,7 +417,7 @@ async function api(req,env,url){
   return json({sample:row?{student:row.student_key,studentNumber:row.student_no}:null});
  }
  if(action)return json({error:'请求方法不支持。'},405);
- if(req.method==='GET')return json(publicRoom(room));
+ if(req.method==='GET')return json({...state(room.phase,room.course_step,room.lanting_round,room.nav_revision),introStage:room.intro_stage,scriptOpen:room.script_open===1,scriptRevealed:room.script_open===2,activityOpen:room.activity_open===1,sharedObservation:room.shared_observation});
  if(req.method!=='POST')return json({error:'请求方法不支持。'},405);
  const key=req.headers.get('Authorization')?.match(/^Bearer ([\da-f-]{72})$/)?.[1];
  if(!key||await hash(key)!==room.teacher_key)return json({error:'只有开课教师可以切换环节。'},403);
