@@ -43,7 +43,7 @@ async function joinClassroom(code){
  busy=true;status.textContent='正在加入课堂…';
  try{
   const current=await roomRequest('/api/room/'+code+(fullCourse?'?join=1':''));
-  activate({...current,role:'student',code:current.code||code});
+  activate({...current,role:'student',code:current.code||code,...(current.code?{fixedJoinCode:code}:{})});
  }catch(e){
   status.textContent=e.message;
   if(e.waitingForClassroom)joinRetry=setTimeout(()=>joinClassroom(code),3500);
@@ -77,9 +77,14 @@ function drawControls(){
  $('#leaveRoom').onclick=()=>activate(null);
 }
 function schedulePoll(){
- const epoch=requestEpoch, code=room.code;
+ const epoch=requestEpoch, code=room.code, fixedJoinCode=room.fixedJoinCode;
  timer=setTimeout(async()=>{try{
-  const data=await roomRequest('/api/room/'+code);if(epoch!==requestEpoch)return;
+  const path='/api/room/'+(fixedJoinCode?fixedJoinCode+'?join=1':code);
+  const data=await roomRequest(path);if(epoch!==requestEpoch)return;
+  if(fixedJoinCode&&data.code&&data.code!==code){
+   activate({...data,role:'student',fixedJoinCode});
+   return;
+  }
   status.textContent='';
   const observationChanged=typeof data.sharedObservation==='string'&&room.sharedObservation!==data.sharedObservation;
   if(observationChanged){room.sharedObservation=data.sharedObservation;storeRoom()}
